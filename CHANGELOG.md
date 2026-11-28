@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 — camera presets and enhanced graphics
+
+Quality-of-life options that ship on by default where that is safe, and can be switched off in **Options**.
+
+### Added
+
+- **Camera presets** (`camera=0/1/2`, **Options > Camera**): Normal, Over the shoulder and First person. SH4
+  uploads one pre-combined world-view-projection matrix per draw, so the presets are applied after the clip
+  position is formed (`uLens` in every translated vertex shader): a pan and field-of-view change on depth-tested
+  3D targets only. Menus, movies, the HUD and square shadow targets are untouched.
+- **Enhanced graphics** (`grade=`, `fxaa=`, `sharp=`, **Options > Enhanced graphics**, on by default): edge-aware
+  five-tap smoothing, an unsharp mask, and a cinematic (or vivid) colour grade, added to `src/d3d8/filter.c`'s
+  present pass. The pass now also runs when `filter=0`, as a pass-through carrying only these stages.
+- `sh4.ini` gained `camera=`, `grade=`, `fxaa=` and `sharp=`; Options writes them together with the older keys,
+  preserving unrelated lines.
+
+### Tested
+
+- The Windows launcher-only build compiles and links (62 translation units).
+- The vertex-shader translator's output contains the `uLens` uniform and the clip-space lens line (host test on
+  `vs_translate`, then removed).
+- The launcher's scripted Options run: five Downs reach **Camera**, Right sets **Over the shoulder**, Down and
+  Right switch **Enhanced graphics** off, and `sh4.ini` gets `camera=1 grade=0 fxaa=0 sharp=0`; a second run with
+  no changes writes the defaults `camera=0 grade=1 fxaa=1 sharp=1`.
+
+### Not tested
+
+- The camera presets and the graphics stages have not been seen in the game: there is no copy of SH4 here, and
+  the headless launcher has no GL context. The GLSL is compiled only at runtime, so the framing and the final
+  image are unverified.
+
 ## 0.2.0 — the launcher services from the Silent Hill 3 port
 
 The find/launch/mod half of this fork's Silent Hill 3 launcher, brought over to SH4 where the renderer allows it.

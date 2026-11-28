@@ -31,6 +31,10 @@ void plat_drawable_size(int *w, int *h);  /* below, declared here for plat_width
 SDL_Window *plat_sdl_window(void) { return g_win; }
 int plat_filter_mode(void) { return g_settings.filter; }
 int plat_aniso(void) { return g_settings.aniso; }
+int plat_camera_mode(void) { return g_settings.camera; }
+int plat_grade(void) { return g_settings.grade; }
+int plat_fxaa(void) { return g_settings.fxaa; }
+int plat_sharp(void) { return g_settings.sharp; }
 int plat_width(void) { int w = 0, h = 0; plat_drawable_size(&w, &h); return w; }
 int plat_height(void) { int w = 0, h = 0; plat_drawable_size(&w, &h); return h; }
 void plat_show_window(void) { if (g_win) SDL_ShowWindow(g_win); }

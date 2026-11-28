@@ -35,7 +35,7 @@ typedef struct Prog {
     uint64_t vsource, fsource;
     unsigned stage_types;   // distinguish shader hashes from fixed-function state
     GLuint prog;
-    GLint c, flip, vp, pc, tf, fogc, fogp, aref, s[MAX_STAGES];
+    GLint c, flip, vp, lens, pc, tf, fogc, fogp, aref, s[MAX_STAGES];
     uint32_t vsc_gen, psc_gen, sig[10];   // last values sent (GL uniforms = program state)
     int sent;   // 0: nothing sent yet
     struct Prog *next;
@@ -552,6 +552,7 @@ static Prog *get_prog(Device *d, VShader *vs, uint32_t fvf, PShader *ps) {
     p->c = glGetUniformLocation(p->prog, "c");
     p->flip = glGetUniformLocation(p->prog, "uFlip");
     p->vp = glGetUniformLocation(p->prog, "uVp");
+    p->lens = glGetUniformLocation(p->prog, "uLens");
     p->pc = glGetUniformLocation(p->prog, "pc");
     p->tf = glGetUniformLocation(p->prog, "uTF");
     p->fogc = glGetUniformLocation(p->prog, "uFogC");
@@ -1071,6 +1072,29 @@ static void ctl_poll(void) {}
 #define ctl_cut_draw(d, prim, n, np) ((void)0)
 #define ctl_nouni 0
 #endif
+/* Camera presets are lens changes: SH4 hands its vertex shaders one pre-combined matrix and never a separate view
+ * matrix, so the only shared control point is clip space. A preset pans and zooms the projected image; it is applied
+ * to depth-tested 3D targets only, which leaves menus, movies and the 2D passes alone. */
+static void camera_lens(const Device *d, float out[4]) {
+    out[0] = out[1] = 0.0f;
+    out[2] = 1.0f;
+    out[3] = 0.0f;
+    int mode = plat_camera_mode();
+    if (!mode || !d->rt || d->rt->w < 512 || d->rt->h < 256) return;
+    if (!d->rs[7]) return;                                     /* depth test off: menu / 2D pass */
+    if ((float)d->rt->w / (float)d->rt->h < 1.2f) return;      /* square targets are shadow passes */
+    if (mode == 1) {            /* over the shoulder: wider lens, player left of centre */
+        out[0] = -0.10f;
+        out[1] = 0.0f;
+        out[2] = 1.12f;
+    } else {                    /* first person: tight lens looking from the head */
+        out[0] = -0.015f;
+        out[1] = -0.035f;
+        out[2] = 1.55f;
+    }
+    out[3] = 1.0f;
+}
+
 void gfx_draw(Device *d, uint32_t prim, uint32_t first, uint32_t nverts, uint32_t nprims, const void *indices,
               int index32, uint32_t min_index, const uint8_t *up, uint32_t up_stride, const uint8_t *const *inl) {
     if (ctl_skip_draw(d, nverts)) return;
@@ -1145,6 +1169,11 @@ static void draw_impl(Device *d, uint32_t prim, uint32_t first, uint32_t nverts,
             set_color4(p->tf, d->rs[60]);
             set_color4(p->fogc, d->rs[34]);
             if (uniform_valid(p->fogp)) glUniform4f(p->fogp, rt_f32(d->rs[36]), rt_f32(d->rs[37]), rt_f32(d->rs[38]), 0);
+            if (uniform_valid(p->lens)) {
+                float l[4];
+                camera_lens(d, l);
+                glUniform4fv(p->lens, 1, l);
+            }
             if (uniform_valid(p->aref)) glUniform1f(p->aref, (float)(d->rs[24] & 255));
             memcpy(p->sig, sig, sizeof sig);
         }
@@ -1683,11 +1712,12 @@ void gfx_present(Device *d) {
         if (fabsf(go[k]) > 0.004f || fabsf(gs[k] - 1.0f) > 0.004f || fabsf(ge[k] - 1.0f) > 0.01f) gid = 0;
     }
     GLuint srctex = color_tex(display, &level);
-    if (plat_filter_mode()) {
-        /* CRTs and VHS are drawn by their own program over the same letterboxed viewport; the plain and gamma
-         * blits are what they replace. */
+    if (plat_filter_mode() || plat_grade() || plat_fxaa() || plat_sharp()) {
+        /* The effect pass draws over the same letterboxed viewport; the plain and gamma blits are what it
+         * replaces. Filter 0 is a pass-through that still carries the enhanced-graphics stages. */
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        filter_draw(srctex, plat_filter_mode(), (float)SDL_GetTicks64() / 1000.0f);
+        filter_draw(srctex, plat_filter_mode(), (float)SDL_GetTicks64() / 1000.0f, plat_grade(), plat_fxaa(),
+                    plat_sharp());
         enabled_attrs = 1;
     } else {
         use_prog(gid ? g_blit_prog : g_gamma_prog);

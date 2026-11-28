@@ -59,17 +59,23 @@ They are the game's own screens, drawn by the recompiled code; nothing in this f
 Saves are the game's own files in its folder (`save/`), written through the Win32 bridges. Nothing migrates them
 between versions, because the format is the game's; keep a copy before switching builds.
 
-### 8. Freecam and the camera modes are not ported
+### 8. Camera presets are clip-space lenses, not a camera rig
 
 The Silent Hill 3 port's **F1 freecam** and **F2 over-the-shoulder / first-person camera** shift the view matrix at
 `SetTransform`, which works because that renderer applies the view itself. SH4's game code builds a combined
 world-view-projection and uploads it in its vertex-shader constants; `Device.view` is only the fixed-function
-path, so shifting it would move some draws and not others. Doing this properly needs the game's shader constants
-identified while it runs.
+path, so shifting it would move some draws and not others.
+
+This fork's **camera=1/2** presets therefore change the projected image in the vertex shader instead: after the
+clip position is formed, `uLens` pans it and scales the field of view. It is applied only when the target is at
+least 512x256, has depth testing on and is not square, which keeps menus, movies, the HUD and shadow passes on
+their own framing. Consequences that a real camera would not have: the player model is still drawn in
+**First person** (the port cannot identify that model's draws) and the character moves with the scene rather than
+being tracked. **Freecam remains absent.**
 
 **What a fix needs:** a trace of the constant registers each vertex shader reads for a frame (the port already
 logs shader source and constants), then the matrix registers found by comparing two frames with a known camera
-move. Until then the feature is absent rather than half-working.
+move; with those, the view can be moved before projection and the player draw hidden.
 
 ### 9. HD texture packs are not supported
 

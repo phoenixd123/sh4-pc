@@ -2,7 +2,7 @@
 
 <h1>Silent Hill 4: The Room — PC</h1>
 
-<p><b>0.2.0</b> — ported to PC by <b>phoenixd123</b></p>
+<p><b>0.3.0</b> — ported to PC by <b>phoenixd123</b></p>
 
 </div>
 
@@ -45,6 +45,14 @@ what is in [CREDITS.md](CREDITS.md)**, and the state of every known problem is i
   and darker corners, or a VHS pass with colour bleed, grain and a slow roll. Off by default; a shader that fails
   to build leaves the plain blit alone.
 - **Anisotropic filtering** (`aniso=`, default 8, 1 = off), which is what keeps a texture sharp at grazing angles.
+- **Camera presets** (`camera=`, or Options > Camera): **Normal**, **Over the shoulder** (a wider lens with the
+  player left of centre) and **First person** (a tight lens from the head). SH4 hands its vertex shaders one
+  pre-combined matrix, so these are clip-space lenses applied to depth-tested 3D targets only; menus, movies and
+  the HUD keep their own framing. They are not a rebuilt camera rig — see [BUGS.md](BUGS.md) §8.
+- **Enhanced graphics** (`grade=`, `fxaa=`, `sharp=`, or Options > Enhanced graphics, on by default): a five-tap
+  edge-aware smoothing pass, an unsharp mask, and a cinematic colour grade, all in the same GLSL 1.20 pass as the
+  CRT/VHS filters. The Options row switches the pack together; the three `sh4.ini` keys switch each stage on its
+  own (`grade=2` is the vivid grade).
 - **The game download, imported**: **Options > Import a .zip download** takes a pre-installed copy (a Full-Rip zip
   with `SILENT HILL 4.exe` and `data/` inside), unpacks it beside itself with the launcher's own streaming ZIP
   reader, and makes the folder inside the game. No `tar.exe`, so it works under Proton too. A PlayStation 2 disc
@@ -74,7 +82,7 @@ has been played through in this fork; see [BUGS.md](BUGS.md).
 
 ### The launcher-only download
 
-The release download, `sh4-pc-launcher-0.2.0-win64.zip`, is the launcher built from this tree with the generated
+The release download, `sh4-pc-launcher-0.3.0-win64.zip`, is the launcher built from this tree with the generated
 game code left out; the same zip is what `tools/build-windows.sh` writes into `dist/`.
 It checks your copy, remembers it, edits `sh4.ini` and installs mods; **Play starts that copy's own
 `SILENT HILL 4.exe`** (the GOG executable), because there is no recompiled code in it. A build made from your own
@@ -106,6 +114,10 @@ and supplies its own Windows layer.
 | `vsync=1` | `0` lets the game present as fast as it can |
 | `filter=0` | a look over the whole frame: `0` off, `1` CRT (scanlines, warm tube, darker corners), `2` VHS (colour bleed, grain, slow roll) |
 | `aniso=8` | anisotropic filtering, 1-16 (default 8, `1` = off) |
+| `camera=0` | `0` normal, `1` over the shoulder, `2` first person (lens presets; see [BUGS.md](BUGS.md) §8) |
+| `grade=1` | enhanced graphics colour grade: `0` off, `1` cinematic (default), `2` vivid |
+| `fxaa=1` | enhanced graphics edge smoothing, `0` or `1` (default 1) |
+| `sharp=1` | enhanced graphics sharpening, `0` or `1` (default 1) |
 | `nexus_key=` | the player's own Nexus Mods API key, read by the Mods screen. `SH4_NEXUS_KEY` in the environment does the same for a test run |
 
 The port keeps one file of its own beside the executable: `sh4-pc.ini`, holding `game=`, the folder the launcher was
@@ -161,10 +173,13 @@ by or sponsored by Konami or GOG. Use your own copy; do not ask for game files.
 
 ## Not ported from the Silent Hill 3 launcher
 
-Two features of this fork's Silent Hill 3 counterpart have no equivalent here, and are not pretended to:
-**freecam (F1)** and the **over-the-shoulder / first-person camera (F2)** hook the view matrix in the render layer.
-SH4's renderer hands pre-combined world-view-projection matrices to its own vertex shaders, so there is no single
-view matrix to shift without reverse-engineering each shader; doing it half-way would move some geometry and not
-the rest. **HD texture packs** are missing for the same kind of reason: SH4 uploads paletted and DXT textures by
-offset, and this tree has no keyed texture path to replace them through. Both need the game running to develop
-against; [BUGS.md](BUGS.md) says so.
+**Freecam (F1)** has no equivalent here, and is not pretended to: the Silent Hill 3 port shifts the view matrix,
+while SH4's renderer hands pre-combined world-view-projection matrices to its own vertex shaders, so there is no
+single view matrix to move without reverse-engineering each shader. **HD texture packs** are missing for the same
+kind of reason: SH4 uploads paletted and DXT textures by offset, and this tree has no keyed texture path to replace
+them through. Both need the game running to develop against; [BUGS.md](BUGS.md) says so.
+
+The **camera presets** are lens changes rather than a new camera: they pan and zoom the projected image of
+depth-tested 3D targets. That makes over-the-shoulder framing real, but **First person** is a tight lens and the
+player character is still drawn (the port cannot identify that model's draws), and the HUD does not move. It is a
+framing option, not freecam or a first-person rig; §8 of [BUGS.md](BUGS.md) has the next step.

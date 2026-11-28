@@ -174,7 +174,7 @@ char *vs_translate_ex(const uint32_t *t, uint32_t bgra, int *err) {
     }
     for (int v = 0; v < 16; v++)
         if (used_v & (1u << v)) sp(&b, "attribute vec4 aV%d;\n", v);
-    sp(&b, "uniform vec4 c[96];\nuniform vec4 uFlip;\n"
+    sp(&b, "uniform vec4 c[96];\nuniform vec4 uFlip;\nuniform vec4 uLens;\n"
            "varying vec4 vD0;\nvarying vec4 vD1;\nvarying vec4 vT0;\nvarying vec4 vT1;\nvarying vec4 vT2;\nvarying vec4 vT3;\nvarying float vFog;\n"
            "float rcp_(float x) { return x == 0.0 ? 1.0e30 : 1.0 / x; }\n"
            "float rsq_(float x) { return x == 0.0 ? 1.0e30 : inversesqrt(abs(x)); }\n"
@@ -187,7 +187,9 @@ char *vs_translate_ex(const uint32_t *t, uint32_t bgra, int *err) {
     for (int v = 0; v < 16; v++)
         if (used_v & (1u << v)) sp(&b, "  vec4 v%d = aV%d%s;\n", v, v, (bgra >> v) & 1 ? ".zyxw" : "");
     sp(&b, "%s", body.s ? body.s : "");
-    sp(&b, "  gl_Position = vec4(oPos.x, oPos.y * uFlip.x, oPos.z * 2.0 - oPos.w, oPos.w);\n"
+    sp(&b, "  vec4 clip = vec4(oPos.x, oPos.y * uFlip.x, oPos.z * 2.0 - oPos.w, oPos.w);\n"
+           "  if (uLens.w > 0.0) { clip.xy = clip.xy * uLens.z + uLens.xy * clip.w; }\n"
+           "  gl_Position = clip;\n"
            "  vD0 = clamp(oD0, 0.0, 1.0); vD1 = clamp(oD1, 0.0, 1.0);\n"
            "  vT0 = oT0; vT1 = oT1; vT2 = oT2; vT3 = oT3; vFog = clamp(oFog.x, 0.0, 1.0);\n}\n");
     free(body.s);

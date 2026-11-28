@@ -52,7 +52,7 @@ ASSET(splash, "assets/splash.bmp")
 ASSET(logo, "assets/logo.bmp")
 ASSET(font, "assets/font.bmp")  /* ASCII 32-127, 16x6 cells of 40x80, baseline at 60, 36 px advance */
 
-Sh4Settings g_settings = {"1280x720", 0, 1, 0, 8, ""};
+Sh4Settings g_settings = {"1280x720", 0, 1, 0, 8, "", 0, 1, 1, 1};
 
 static void mods_screen(void);  /* the Mods screen, further down: Options and the menu both open it */
 
@@ -75,7 +75,17 @@ void sh4_settings_load(void) {
             g_settings.aniso = atoi(v);
             if (g_settings.aniso < 1) g_settings.aniso = 1;
             if (g_settings.aniso > 16) g_settings.aniso = 16;
-        } else if (!strcasecmp(k, "nexus_key")) snprintf(g_settings.nexus_key, sizeof g_settings.nexus_key, "%s", v);
+        } else if (!strcasecmp(k, "camera")) {
+            g_settings.camera = atoi(v);
+            if (g_settings.camera < 0) g_settings.camera = 0;
+            if (g_settings.camera > 2) g_settings.camera = 2;
+        } else if (!strcasecmp(k, "grade")) {
+            g_settings.grade = atoi(v);
+            if (g_settings.grade < 0) g_settings.grade = 0;
+            if (g_settings.grade > 2) g_settings.grade = 2;
+        } else if (!strcasecmp(k, "fxaa")) g_settings.fxaa = atoi(v) != 0;
+        else if (!strcasecmp(k, "sharp")) g_settings.sharp = atoi(v) != 0;
+        else if (!strcasecmp(k, "nexus_key")) snprintf(g_settings.nexus_key, sizeof g_settings.nexus_key, "%s", v);
     }
     fclose(f);
 }
@@ -90,6 +100,10 @@ void sh4_settings_save(void) {
         {"filter", g_settings.filter == 1 ? "1" : g_settings.filter == 2 ? "2" : "0"},
         {"aniso", g_settings.aniso == 16 ? "16" : g_settings.aniso == 8 ? "8" :
                   g_settings.aniso == 4 ? "4" : g_settings.aniso == 2 ? "2" : "1"},
+        {"camera", g_settings.camera == 1 ? "1" : g_settings.camera == 2 ? "2" : "0"},
+        {"grade", g_settings.grade == 1 ? "1" : g_settings.grade == 2 ? "2" : "0"},
+        {"fxaa", g_settings.fxaa ? "1" : "0"},
+        {"sharp", g_settings.sharp ? "1" : "0"},
         {"nexus_key", g_settings.nexus_key},
     };
     const int nwant = (int)(sizeof want / sizeof *want);
@@ -486,6 +500,8 @@ static Opt opts[] = {
     {"Vsync", "vsync", {"1", "0"}, {"On", "Off"}},
     {"Filter", "filter", {"0", "1", "2"}, {"Off", "CRT", "VHS"}},
     {"Anisotropic filtering", "aniso", {"1", "2", "4", "8", "16"}, {"Off", "2x", "4x", "8x", "16x"}},
+    {"Camera", "camera", {"0", "1", "2"}, {"Normal", "Over the shoulder", "First person"}},
+    {"Enhanced graphics", "graphics", {"1", "0"}, {"On", "Off"}},
 };
 #define N_OPTS (int)(sizeof opts / sizeof *opts)
 
@@ -512,6 +528,8 @@ static void options_load(void) {
     opts[3].cur = g_settings.filter == 0 ? 0 : g_settings.filter == 1 ? 1 : 2;
     for (int j = 0; j < n_vals(&opts[4]); j++)
         if (atoi(opts[4].vals[j]) == g_settings.aniso) opts[4].cur = j;
+    opts[5].cur = g_settings.camera;
+    opts[6].cur = g_settings.grade || g_settings.fxaa || g_settings.sharp ? 0 : 1;
     for (int i = 0; i < N_OPTS; i++) opts[i].was = opts[i].cur;
 }
 
@@ -521,6 +539,17 @@ static void options_apply(void) {
     g_settings.vsync = opts[2].cur == 0;
     g_settings.filter = atoi(opts[3].vals[opts[3].cur]);
     g_settings.aniso = atoi(opts[4].vals[opts[4].cur]);
+    g_settings.camera = atoi(opts[5].vals[opts[5].cur]);
+    if (opts[6].cur != 0) {
+        g_settings.grade = 0;
+        g_settings.fxaa = 0;
+        g_settings.sharp = 0;
+    } else if (!g_settings.grade && !g_settings.fxaa && !g_settings.sharp) {
+        /* Turning the pack back on restores its defaults; a grade=2 set by hand in sh4.ini is kept. */
+        g_settings.grade = 1;
+        g_settings.fxaa = 1;
+        g_settings.sharp = 1;
+    }
 }
 
 static const char *row_note;
@@ -530,7 +559,7 @@ static void draw_options(int sel) {
     glyph_track = 0;
     text_c(110, 56, C_TEXT, "Options");
     for (int i = 0; i < N_ROWS; i++) {
-        int y = 160 + i * 44;
+        int y = 160 + i * 40;
         uint32_t c = i == sel ? C_SEL : C_TEXT;
         if (i == ROW_BACK) { text_c(y, 30, c, "Back"); continue; }
         if (i == ROW_FOLDER) {
