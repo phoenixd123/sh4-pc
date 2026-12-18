@@ -1,0 +1,144 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "SH4-PC",
+  "repo": "phoenixd123/sh4-pc",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Silent Hill 4: The Room folder from GOG (holds SILENT HILL 4.exe and data/)",
+      "help": "The GOG release, version 1.0 gog v5. The port checks SILENT HILL 4.exe and names another release instead of starting it.",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "SILENT HILL 4.exe" }
+    }
+  ],
+  "start": {
+    "program": ["sh4-pc.exe"],
+    "args": ["--game", "{input:game}", "--data", "{data}"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/sh4.ini" }],
+      "new": {
+        "resolution": "1280x720",
+        "fullscreen": "0",
+        "vsync": "1",
+        "filter": "0",
+        "aniso": "8",
+        "grade": "1",
+        "fxaa": "1",
+        "sharp": "1"
+      }
+    }
+  ],
+  "folders": {
+    "saves": [{ "path": "{data}/save" }],
+    "mods": [{ "path": "{data}/mods" }],
+    "screenshots": [{ "path": "{data}/screenshots" }],
+    "logs": [{ "path": "{data}" }]
+  },
+  "saves": ["{data}/save"],
+  "actions": [
+    { "id": "saves", "label": "Open Saves Folder", "help": "Your save files.", "open": "saves" },
+    { "id": "mods", "label": "Open Mods Folder", "help": "Mods installed in the game.", "open": "mods" }
+  ],
+  "exit_codes": {
+    "2": "It couldn't use your copy of Silent Hill 4. Pick the GOG 1.0 gog v5 folder again on the game's page."
+  },
+  "looks": {
+    "allowed": false,
+    "reason": "The port has its own CRT, VHS and enhanced graphics filters in the game's settings."
+  },
+  "settings": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "What the game draws at. 16:9 sizes give the widescreen picture; 4:3 sizes keep the original shape.",
+      "choices": [
+        { "label": "720p", "set": { "resolution": "1280x720" } },
+        { "label": "1080p", "set": { "resolution": "1920x1080" } },
+        { "label": "1366 x 768", "set": { "resolution": "1366x768" } },
+        { "label": "1024 x 768 (4:3)", "set": { "resolution": "1024x768" } },
+        { "label": "640 x 480 (4:3)", "set": { "resolution": "640x480" } }
+      ],
+      "defaults": { "resolution": "1280x720" }
+    },
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "help": "Fills the screen without a window border. F11 switches it while you play.",
+      "choices": [
+        { "label": "Off", "set": { "fullscreen": "0" } },
+        { "label": "On", "set": { "fullscreen": "1" } }
+      ],
+      "defaults": { "fullscreen": "0" }
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "help": "Waits for your screen to refresh, which stops tearing.",
+      "choices": [
+        { "label": "On", "set": { "vsync": "1" } },
+        { "label": "Off", "set": { "vsync": "0" } }
+      ],
+      "defaults": { "vsync": "1" }
+    },
+    {
+      "id": "filter",
+      "label": "Picture filter",
+      "help": "A look over the whole picture: CRT adds scanlines and darker corners; VHS adds colour bleed and grain.",
+      "choices": [
+        { "label": "Off", "set": { "filter": "0" } },
+        { "label": "CRT", "set": { "filter": "1" } },
+        { "label": "VHS", "set": { "filter": "2" } }
+      ],
+      "defaults": { "filter": "0" }
+    },
+    {
+      "id": "aniso",
+      "label": "Anisotropic filtering",
+      "help": "Keeps textures sharp at shallow angles. 8x is the default and costs almost nothing.",
+      "choices": [
+        { "label": "Off", "set": { "aniso": "1" } },
+        { "label": "2x", "set": { "aniso": "2" } },
+        { "label": "4x", "set": { "aniso": "4" } },
+        { "label": "8x", "set": { "aniso": "8" } },
+        { "label": "16x", "set": { "aniso": "16" } }
+      ],
+      "defaults": { "aniso": "8" }
+    },
+    {
+      "id": "grade",
+      "label": "Colour grade",
+      "help": "A cinematic tint over the picture, or a vivid one with stronger colour.",
+      "choices": [
+        { "label": "Off", "set": { "grade": "0" } },
+        { "label": "Cinematic", "set": { "grade": "1" } },
+        { "label": "Vivid", "set": { "grade": "2" } }
+      ],
+      "defaults": { "grade": "1" }
+    },
+    {
+      "id": "fxaa",
+      "label": "Edge smoothing",
+      "help": "Softens jagged edges in the finished picture.",
+      "choices": [
+        { "label": "Off", "set": { "fxaa": "0" } },
+        { "label": "On", "set": { "fxaa": "1" } }
+      ],
+      "defaults": { "fxaa": "1" }
+    },
+    {
+      "id": "sharp",
+      "label": "Sharpening",
+      "help": "Makes the picture crisper after smoothing.",
+      "choices": [
+        { "label": "Off", "set": { "sharp": "0" } },
+        { "label": "On", "set": { "sharp": "1" } }
+      ],
+      "defaults": { "sharp": "1" }
+    }
+  ]
+}
