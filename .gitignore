@@ -4,7 +4,8 @@ build/
 src/recomp/gen/
 __pycache__/
 *.pyc
-dist/
+dist/*
+!dist/README.txt
 *.exe
 *.dll
 *.pdb
