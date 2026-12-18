@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.4.0 — RecompLauncher support
+
+Easy Setup, settings and updates through [RecompLauncher](https://recomplauncher.com/game/sh4-pc). Nothing
+changes for players who start the port without its new arguments.
+
+### Added
+
+- **`recomplauncher.json`** at the repo root and at the top of every release zip: Easy Setup asks for the GOG
+  folder (checked for `SILENT HILL 4.exe`), `start` runs `sh4-pc.exe --game <folder> --data <data>`, and the
+  game's page shows the `sh4.ini` settings (resolution, fullscreen, V-Sync, picture filter, anisotropic
+  filtering, colour grade, edge smoothing, sharpening). It lists the saves (`{data}/save`), logs, screenshots and
+  mods folders, Open Saves Folder and Open Mods Folder buttons, exit code 2 for a refused copy, and turns
+  ReShade looks off because the port has its own filters.
+- **`--game <folder>`**: starts straight away and skips the launcher window. The folder (or its exe) still goes
+  through the same SHA-256 check; exit code 2 means the copy was refused. In the launcher-only build it starts the
+  copy's own `SILENT HILL 4.exe` and waits for it to close, so the launcher that started it sees the whole
+  session.
+- **`--data <folder>` / `RECOMPLAUNCHER_DATA`**: one data path for everything the port writes. `sh4.ini`,
+  `sh4-pc.ini`, `sh4log.txt`, `mods/`, `screenshots/`, the shader cache (`cache/`) and, in a build from your own
+  copy, `save/` and `camera.cfg` go there instead of the game folder. RecompLauncher passes `{data}`.
+- **`tools/package-windows.sh`**: packs `sh4-pc.exe`, `SDL2.dll`, `README.txt` and `recomplauncher.json` at the
+  top of `dist/sh4-pc-<version>-Windows-x64.zip`. The self-updater accepts the new `Windows-x64` asset name.
+- A **Get it on RecompLauncher** badge at the top of the README.
+
+### Changed
+
+- **The self-update is off under RecompLauncher**: with `RECOMPLAUNCHER=1`, Options shows "RecompLauncher keeps
+  this up to date" instead of Check for updates, and no GitHub request is made.
+- The release zip is named `sh4-pc-0.4.0-Windows-x64.zip` (system and processor in the name).
+
+### Tested
+
+- The Windows launcher-only build compiles and links, and `tools/package-windows.sh` writes the zip with all four
+  files at the top.
+- The launcher starts with no new arguments and with `--game` pointing at a non-copy (exit code 2), and the
+  `RECOMPLAUNCHER=1` and `--data` paths are exercised headless.
+
+### Not tested
+
+- There is still no copy of Silent Hill 4 on this machine, so `--game` with a real copy, the original executable
+  and the game's own save writes through `--data` were not run end to end. RecompLauncher itself was not run
+  against the file: it was checked against its schema and guide only.
+
 ## 0.3.0 — camera presets and enhanced graphics
 
 Quality-of-life options that ship on by default where that is safe, and can be switched off in **Options**.

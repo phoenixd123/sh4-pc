@@ -2,9 +2,11 @@
 
 <h1>Silent Hill 4: The Room — PC</h1>
 
-<p><b>0.3.0</b> — ported to PC by <b>phoenixd123</b></p>
+<p><b>0.4.0</b> — ported to PC by <b>phoenixd123</b></p>
 
 </div>
+
+<a href="https://recomplauncher.com/game/sh4-pc"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 A native, statically recompiled port of the PC version of **Silent Hill 4: The Room** for **Windows**. It is not an
 emulator: the game's x86 executable is translated to C ahead of time, and that C is compiled for the machine you
@@ -58,8 +60,10 @@ what is in [CREDITS.md](CREDITS.md)**, and the state of every known problem is i
   reader, and makes the folder inside the game. No `tar.exe`, so it works under Proton too. A PlayStation 2 disc
   is still refused, but now offers to open it in PCSX2 when the emulator is installed.
 - **Updates from the launcher**: **Options > Check for updates** asks GitHub for the newest release of this
-  repository and, with a yes, downloads it and replaces the launcher, `SDL2.dll` and `README.txt` once the
-  launcher exits (a one-shot script starts it again).
+  repository and, with a yes, downloads it and replaces the launcher, `SDL2.dll`, `README.txt` and
+  `recomplauncher.json` once the launcher exits (a one-shot script starts it again). When RecompLauncher starts
+  the game (`RECOMPLAUNCHER=1`), that row reads "RecompLauncher keeps this up to date" and no update is checked or
+  installed, because RecompLauncher installs releases itself.
 - **A build that works without the game.** With no generated code, the same tree builds a launcher-only binary —
   the release download — where Play offers to start the copy's own `SILENT HILL 4.exe`.
 
@@ -82,11 +86,31 @@ has been played through in this fork; see [BUGS.md](BUGS.md).
 
 ### The launcher-only download
 
-The release download, `sh4-pc-launcher-0.3.0-win64.zip`, is the launcher built from this tree with the generated
-game code left out; the same zip is what `tools/build-windows.sh` writes into `dist/`.
+The release download, `sh4-pc-0.4.0-Windows-x64.zip`, is the launcher built from this tree with the generated
+game code left out; `tools/package-windows.sh` packs it into `dist/` after `tools/build-windows.sh`.
 It checks your copy, remembers it, edits `sh4.ini` and installs mods; **Play starts that copy's own
 `SILENT HILL 4.exe`** (the GOG executable), because there is no recompiled code in it. A build made from your own
-copy runs the port instead.
+copy runs the port instead. The zip also has `recomplauncher.json` at the top for RecompLauncher.
+
+### RecompLauncher
+
+`recomplauncher.json` in the repo root and at the top of every release zip gives RecompLauncher the whole setup
+(the file follows the [RecompLauncher guide](https://github.com/elripalda/RecompLauncher)). Easy Setup asks for
+your GOG folder (`SILENT HILL 4.exe` beside `data/`), starts `sh4-pc.exe --game <folder> --data <data>`, and
+shows the settings from `sh4.ini` on the game's page: resolution, fullscreen, V-Sync, picture filter, anisotropic
+filtering, colour grade, edge smoothing and sharpening. Exit code `2` means the copy was refused (it is not the
+GOG 1.0 gog v5 executable); the launcher shows what to do.
+
+Under RecompLauncher, `--data` (or `RECOMPLAUNCHER_DATA`) moves the files the port writes to `{data}`
+(`recompdata`): `sh4.ini`, `sh4-pc.ini`, `sh4log.txt`, `mods/`, `screenshots/`, the shader cache in `cache/`, and
+in a build from your own copy the game's `save/` folder and `camera.cfg`. A build from your own copy saves there,
+so RecompLauncher backs them up and keeps them through updates; the launcher-only build starts the copy's own
+`SILENT HILL 4.exe` and waits for it to close, and that executable still writes its own saves into the GOG folder,
+which RecompLauncher does not back up. The Mods and Saves buttons on the game's page open `{data}/mods` and
+`{data}/save`. Without `--data` and `RECOMPLAUNCHER_DATA`, everything stays in the game folder as before.
+
+`--game <folder>` starts straight away and skips the launcher window; without it the launcher opens as before.
+By hand: `sh4-pc.exe --game "D:\Games\Silent Hill 4" --data "D:\Games\Silent Hill 4\recompdata"`.
 
 ## Where the game files come from
 
@@ -104,8 +128,8 @@ and supplies its own Windows layer.
 
 ## Settings
 
-`sh4.ini`, in the game folder (every line optional). The launcher's Options screen writes all of these except
-`nexus_key=`, which is the player's own secret:
+`sh4.ini`, in the game folder (every line optional); under RecompLauncher or `--data` it is `{data}/sh4.ini`.
+The launcher's Options screen writes all of these except `nexus_key=`, which is the player's own secret:
 
 | Setting | Effect |
 | --- | --- |
@@ -120,8 +144,8 @@ and supplies its own Windows layer.
 | `sharp=1` | enhanced graphics sharpening, `0` or `1` (default 1) |
 | `nexus_key=` | the player's own Nexus Mods API key, read by the Mods screen. `SH4_NEXUS_KEY` in the environment does the same for a test run |
 
-The port keeps one file of its own beside the executable: `sh4-pc.ini`, holding `game=`, the folder the launcher was
-pointed at. Environment variables for debugging: `SH4_DIR` (the game folder, as an argument), `SH4_GUEST_MB` (guest
+The port keeps one file of its own beside the executable (or in `{data}` under RecompLauncher / `--data`):
+`sh4-pc.ini`, holding `game=`, the folder the launcher was pointed at. Environment variables for debugging: `SH4_DIR` (the game folder, as an argument), `SH4_GUEST_MB` (guest
 memory, default 512), `SH4_RES` (what the game is told about the window; the launcher sets it), `SH4_HEADLESS` (no
 dialog boxes), `SH4_KEYS` (a scripted key list, for the launcher's own tests).
 
