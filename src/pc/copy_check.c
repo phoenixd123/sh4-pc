@@ -209,7 +209,11 @@ int sh4_check_copy(const char *path, char *dir, size_t dn, char *msg, size_t mn)
         return SH4_COPY_GAME;
     }
 
-    if (!is_file(path)) return SH4_COPY_NONE;
+    if (!is_file(path)) {
+        if (msg) snprintf(msg, mn, "That path is not a Silent Hill 4 copy.\n\nPick the folder that holds "
+                                   "SILENT HILL 4.exe beside data/, demo/, movie/ and sound/.");
+        return SH4_COPY_NONE;
+    }
     {
         const char *b = base_name(path), *dot = strrchr(b, '.');
         if (dot && !strcasecmp(dot, ".exe")) {
@@ -365,6 +369,24 @@ int sh4_start_original(const char *dir) {
     return 1;
 }
 
+int sh4_run_original(const char *dir) {
+    char exe[700], name[260];
+    STARTUPINFOA si;
+    PROCESS_INFORMATION pi;
+    if (!dir || !*dir || !find_in(dir, "SILENT HILL 4.exe", name, sizeof name)) return -1;
+    snprintf(exe, sizeof exe, "%s/%s", dir, name);
+    memset(&si, 0, sizeof si);
+    si.cb = sizeof si;
+    if (!CreateProcessA(exe, NULL, NULL, NULL, FALSE, 0, NULL, dir, &si, &pi)) return -1;
+    CloseHandle(pi.hThread);
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 0;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hProcess);
+    rt_log("launcher: the copy's own %s exited with code %lu", exe, (unsigned long)code);
+    return (int)code;
+}
+
 /* ---- PCSX2: where the PlayStation 2 release is actually playable -------------------------------------- */
 
 static int pcsx2_path(char *out, size_t n) {
@@ -416,6 +438,7 @@ int sh4_open_ps2(const char *path) {
 }
 #else
 int sh4_start_original(const char *dir) { (void)dir; return 0; }
+int sh4_run_original(const char *dir) { (void)dir; return -1; }
 int sh4_pcsx2_found(void) { return 0; }
 int sh4_open_ps2(const char *path) { (void)path; return 0; }
 #endif

@@ -36,11 +36,13 @@ void plat_frame_presented(void) {
         }
     for (size_t i = 3; i < row * (size_t)h; i += 4) px[i] = 255;  /* the back buffer has no alpha */
 
-    mkdir("screenshots", 0755);
+    char dir[600], path[700];
+    if (g_data_dir[0]) snprintf(dir, sizeof dir, "%s/screenshots", g_data_dir);
+    else snprintf(dir, sizeof dir, "screenshots");
+    mkdir(dir, 0755);
     time_t now = time(NULL);
     struct tm *tm = localtime(&now);
-    char path[128];
-    snprintf(path, sizeof path, "screenshots/sh4-%04d%02d%02d-%02d%02d%02d.png", tm->tm_year + 1900, tm->tm_mon + 1,
+    snprintf(path, sizeof path, "%s/sh4-%04d%02d%02d-%02d%02d%02d.png", dir, tm->tm_year + 1900, tm->tm_mon + 1,
              tm->tm_mday, tm->tm_hour, tm->tm_min, tm->tm_sec);
     if (stbi_write_png(path, w, h, 4, px, (int)row)) rt_log("[shot] %s (%dx%d)", path, w, h);
     else rt_log("[shot-error] %s could not be written", path);

@@ -19,6 +19,8 @@
 #define chdir _chdir
 #else
 #include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 #endif
 
 static SDL_Window *g_win;
@@ -135,20 +137,92 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show) {
 }
 #endif
 
+/* Make a folder and its parents, for --data / RECOMPLAUNCHER_DATA. Errors are left to the later file opens. */
+static void make_dirs(const char *path) {
+    char tmp[700];
+    if (!path || !*path || strlen(path) >= sizeof tmp) return;
+    snprintf(tmp, sizeof tmp, "%s", path);
+    for (char *p = tmp + 1; *p; p++) {
+        if (*p == '/' || *p == '\\') {
+            char c = *p;
+            *p = 0;
+#ifdef _WIN32
+            _mkdir(tmp);
+#else
+            mkdir(tmp, 0755);
+#endif
+            *p = c;
+        }
+    }
+#ifdef _WIN32
+    _mkdir(tmp);
+#else
+    mkdir(tmp, 0755);
+#endif
+}
+
 int main(int argc, char **argv) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS)) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
 
-    /* A path can come from the command line, SH4_DIR, or a shortcut. It is checked, never guessed at: a path that
-     * is not this game says so instead of quietly using another folder. */
-    const char *given = argc > 1 && argv[1] && argv[1][0] ? argv[1] : getenv("SH4_DIR");
+    /* --game <path> starts straight away (RecompLauncher, shortcuts); a plain first argument still opens the
+     * launcher. --data <path>, or RECOMPLAUNCHER_DATA, moves the port's own files (sh4.ini, logs, mods, saves) there
+     * and wins over the game folder. Without either argument nothing changes. */
+    const char *given = NULL, *data = NULL;
+    int direct = 0;
+    for (int i = 1; i < argc; i++) {
+        const char *a = argv[i];
+        if (!a) continue;
+        if (!strcmp(a, "--game") && i + 1 < argc) { given = argv[++i]; direct = 1; }
+        else if (!strncmp(a, "--game=", 7)) { given = a + 7; direct = 1; }
+        else if (!strcmp(a, "--data") && i + 1 < argc) data = argv[++i];
+        else if (!strncmp(a, "--data=", 7)) data = a + 7;
+        else if (a[0] != '-' && !given) given = a;
+    }
+    if (!given || !*given) given = getenv("SH4_DIR");
+    if (!data || !*data) data = getenv("RECOMPLAUNCHER_DATA");
+    if (data && *data) {
+        size_t k = strlen(data);
+        while (k > 1 && (data[k - 1] == '/' || data[k - 1] == '\\')) k--;
+        if (k >= sizeof g_data_dir) k = sizeof g_data_dir - 1;
+        snprintf(g_data_dir, sizeof g_data_dir, "%.*s", (int)k, data);
+        make_dirs(g_data_dir);
+    }
+
+    /* A path can come from the command line, --game, SH4_DIR, or a shortcut. It is checked, never guessed at: a
+     * path that is not this game says so instead of quietly using another folder. */
     if (given && *given) {
         char dir[512], msg[1200];
         int kind = sh4_check_copy(given, dir, sizeof dir, msg, sizeof msg);
         if (kind == SH4_COPY_GAME) snprintf(g_game_dir, sizeof g_game_dir, "%s", dir);
-        else rt_log("argument: %s", msg);
+        else {
+            rt_log("argument: %s", msg);
+            if (direct) {
+                if (!getenv("SH4_HEADLESS")) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Silent Hill 4", msg, g_win);
+                SDL_Quit();
+                return 2;
+            }
+        }
+    }
+    if (direct) {
+        if (!g_game_dir[0]) {
+            SDL_Quit();
+            return 2;
+        }
+#ifdef PORT_LAUNCHER_ONLY
+        /* No recompiled code in this build: play the copy's own executable and wait for it, so the launcher that
+         * started this process sees the whole session. */
+        rt_log("launcher: starting the copy's own executable from %s", g_game_dir);
+        int rc = sh4_run_original(g_game_dir);
+        SDL_Quit();
+        return rc < 0 ? 2 : rc;
+#else
+        int rc = load_and_run(g_game_dir);
+        SDL_Quit();
+        return rc;
+#endif
     }
 
     if (!getenv("SH4_SKIP_LAUNCHER")) launcher_run();

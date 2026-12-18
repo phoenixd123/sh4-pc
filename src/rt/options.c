@@ -31,7 +31,7 @@ static int camera_save_error;
 static int camera_label;
 
 static void camera_path(char *path, size_t size, const char *suffix) {
-    snprintf(path, size, "%s/camera.cfg%s", g_game_dir, suffix);
+    snprintf(path, size, "%s/camera.cfg%s", sh4_state_dir(), suffix);
 }
 
 static void camera_load(void) {

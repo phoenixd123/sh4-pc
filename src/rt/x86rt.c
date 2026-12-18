@@ -11,6 +11,7 @@
 uint8_t *g_mem;
 uint32_t g_mem_size;
 char g_game_dir[512];
+char g_data_dir[512];
 CPU *g_main_cpu;
 
 extern const struct { uint32_t a; gfn f; } x86_functab[];
@@ -59,8 +60,11 @@ void rt_log(const char *fmt, ...) {
     if (!g_log_init_done) {
         g_log_init_done = 1;
         /* Preserve previous launches, including a log from a crashed run. */
-        int rotated = sh4_log_rotate(SH4_LOG_PATH);
-        g_logf = fopen(SH4_LOG_PATH, rotated ? "w" : "a");
+        char logpath[700];
+        if (g_data_dir[0]) snprintf(logpath, sizeof logpath, "%s/sh4log.txt", g_data_dir);
+        else snprintf(logpath, sizeof logpath, "%s", SH4_LOG_PATH);
+        int rotated = sh4_log_rotate(logpath);
+        g_logf = fopen(logpath, rotated ? "w" : "a");
         if (g_logf) atexit(rt_log_flush);
 #ifdef __vita__
         if (g_logf) SDL_CreateThread(log_thread, "sh4log", NULL);

@@ -56,8 +56,11 @@ They are the game's own screens, drawn by the recompiled code; nothing in this f
 
 ### 7. Saves
 
-Saves are the game's own files in its folder (`save/`), written through the Win32 bridges. Nothing migrates them
-between versions, because the format is the game's; keep a copy before switching builds.
+Saves are the game's own files in its folder (`save/`), written through the Win32 bridges. Under RecompLauncher,
+or with `--data <folder>` / `RECOMPLAUNCHER_DATA`, they are written to `save/` in that data folder instead
+(`recompdata/save`). Nothing migrates them between versions, because the format is the game's; keep a copy before
+switching builds. The launcher-only build runs the copy's own `SILENT HILL 4.exe`, which still writes its saves
+into the GOG folder.
 
 ### 8. Camera presets are clip-space lenses, not a camera rig
 

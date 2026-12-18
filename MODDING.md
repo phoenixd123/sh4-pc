@@ -30,6 +30,10 @@ with the file wins; later ones are not consulted for it.
 A folder counts as a mod if it holds `files/` or a `mod.ini`. A folder with neither is ignored, so a stray
 directory in `mods/` does nothing.
 
+Under RecompLauncher, or with `--data <folder>` / `RECOMPLAUNCHER_DATA`, the mods folder is `mods/` inside that
+data folder (`recompdata`) instead of the game folder. The Open Mods Folder button on RecompLauncher's game page
+opens that folder.
+
 ## Installing one
 
 **Options > Install a mod** in the launcher takes a `.zip`:

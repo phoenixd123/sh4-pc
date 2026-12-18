@@ -159,10 +159,22 @@ static FILE *shc_open(const char *vs, const char *fs, const char *mode) {
         else strcpy(directory, "shc-" SH4_SHADER_CACHE_ABI);
         if (trial || level != 3) rt_log("[shader-cache] directory=%s\n", directory);
     }
-    char path[600];
-    snprintf(path, sizeof path, "%s/%s", g_game_dir, directory);
-    if (*mode == 'w') mkdir(path, 0777);
-    snprintf(path, sizeof path, "%s/%s/%016llx.bin", g_game_dir, directory, (unsigned long long)shc_key(vs, fs));
+    char path[900], base[600];
+    if (g_data_dir[0]) {
+        snprintf(base, sizeof base, "%s/cache", g_data_dir);
+        if (*mode == 'w') {
+            mkdir(base, 0777);
+            snprintf(path, sizeof path, "%s/%s", base, directory);
+            mkdir(path, 0777);
+        }
+    } else {
+        snprintf(base, sizeof base, "%s", g_game_dir);
+        if (*mode == 'w') {
+            snprintf(path, sizeof path, "%s/%s", base, directory);
+            mkdir(path, 0777);
+        }
+    }
+    snprintf(path, sizeof path, "%s/%s/%016llx.bin", base, directory, (unsigned long long)shc_key(vs, fs));
     return fopen(path, mode);
 }
 static int shc_load_file(GLuint *program, FILE *f) {
@@ -302,8 +314,14 @@ int gfx_prewarm_shader_bank(const char *path, void (*progress)(unsigned, unsigne
     int status = shader_bank_load(path, &bank);
     if (status) { rt_log("[prewarm] bank unavailable or invalid (%d); using normal runtime\n", status); return status; }
     uint64_t start = SDL_GetPerformanceCounter();
-    char ready_path[600];
-    snprintf(ready_path, sizeof ready_path, "%s/shader-ready.bin", g_game_dir);
+    char ready_path[700];
+    if (g_data_dir[0]) {
+        char cache_dir[600];
+        snprintf(cache_dir, sizeof cache_dir, "%s/cache", g_data_dir);
+        mkdir(cache_dir, 0777);
+        snprintf(ready_path, sizeof ready_path, "%s/shader-ready.bin", cache_dir);
+    } else
+        snprintf(ready_path, sizeof ready_path, "%s/shader-ready.bin", g_game_dir);
     int persistent = sh4_cg_cache_config && sh4_cg_cache_validate && sh4_cg_cache_observe;
     uint64_t config = persistent ? sh4_cg_cache_config() : 0;
     if (persistent && shader_ready_check(ready_path, bank.checksum, config, sh4_cg_cache_validate)) {

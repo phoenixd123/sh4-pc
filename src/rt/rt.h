@@ -6,6 +6,9 @@
 
 extern uint32_t g_mem_size;
 extern char g_game_dir[512];   // host-side game folder, no trailing separator
+extern char g_data_dir[512];   // {data} (--data / RECOMPLAUNCHER_DATA); empty = keep files in the game folder
+// Where the port writes its own files: {data} when given, otherwise the game folder.
+static inline const char *sh4_state_dir(void) { return g_data_dir[0] ? g_data_dir : g_game_dir; }
 extern CPU *g_main_cpu;
 
 // Guest address space layout (outside the image 0x400000..0x13e3000).

@@ -22,6 +22,10 @@ void sh4_sha256_file(const char *path, char hex[65]);
 /* Starts the copy's own SILENT HILL 4.exe in `dir`, detached. 1 when it started. */
 int sh4_start_original(const char *dir);
 
+/* Starts the copy's own SILENT HILL 4.exe in `dir` and waits for it to close, returning its exit code, or -1
+ * when it could not be started. Used by --game in the launcher-only build so a launcher can track the session. */
+int sh4_run_original(const char *dir);
+
 /* A game download: the archive is unpacked beside itself (streamed, never in memory) and the folder inside that
  * holds SILENT HILL 4.exe and data/ is returned. 1 when the copy is ready to use, with a sentence in `msg`. */
 int sh4_import_zip(const char *zip, char *dir, size_t dn, char *msg, size_t mn);

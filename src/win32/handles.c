@@ -131,6 +131,11 @@ void w32_host_path(const char *g, char *out, size_t n) {
     if (!SDL_strncasecmp(p, "C:/SH4/", 7)) p += 7;
     while (p[0] == '.' && p[1] == '/') p += 2;
     if (p[0] && p[1] == ':') { SDL_snprintf(out, n, "%s", p); return; }
+    /* Under --data / RECOMPLAUNCHER_DATA the game's saves go to {data}/save, not the player's copy. */
+    if (g_data_dir[0] && !SDL_strncasecmp(p, "save", 4) && (p[4] == 0 || p[4] == '/')) {
+        SDL_snprintf(out, n, "%s/%s", g_data_dir, p);
+        return;
+    }
     {
         char ov[600];
         if (mods_override(p, ov, sizeof ov)) { SDL_snprintf(out, n, "%s", ov); return; }

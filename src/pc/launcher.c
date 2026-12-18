@@ -58,8 +58,21 @@ static void mods_screen(void);  /* the Mods screen, further down: Options and th
 
 /* ---- settings: sh4.ini ---- */
 
+/* The port's own files go to {data} (--data / RECOMPLAUNCHER_DATA) when it is set, else the current folder. */
+static void state_file(char *out, size_t n, const char *name) {
+    if (g_data_dir[0]) snprintf(out, n, "%s/%s", g_data_dir, name);
+    else snprintf(out, n, "%s", name);
+}
+
+static int under_recomplauncher(void) {
+    const char *v = getenv("RECOMPLAUNCHER");
+    return v && *v && strcmp(v, "0") != 0;
+}
+
 void sh4_settings_load(void) {
-    FILE *f = fopen("sh4.ini", "r");
+    char path[600];
+    state_file(path, sizeof path, "sh4.ini");
+    FILE *f = fopen(path, "r");
     char line[256], k[64], v[128];
     if (!f) return;
     while (fgets(line, sizeof line, f)) {
@@ -107,11 +120,13 @@ void sh4_settings_save(void) {
         {"nexus_key", g_settings.nexus_key},
     };
     const int nwant = (int)(sizeof want / sizeof *want);
-    FILE *f = fopen("sh4.ini", "r");
+    char path[600];
+    state_file(path, sizeof path, "sh4.ini");
+    FILE *f = fopen(path, "r");
     char line[256];
     while (f && n < 256 && fgets(line, sizeof line, f)) lines[n++] = strdup(line);
     if (f) fclose(f);
-    if (!(f = fopen("sh4.ini", "w"))) {
+    if (!(f = fopen(path, "w"))) {
         rt_log("launcher: cannot write sh4.ini");
         return;
     }
@@ -136,7 +151,9 @@ void sh4_settings_save(void) {
 /* ---- the game folder, remembered in sh4-pc.ini beside the executable ---- */
 
 static void game_ini(char *out, size_t n, int write) {
-    FILE *f = fopen("sh4-pc.ini", write ? "w" : "r");
+    char path[600];
+    state_file(path, sizeof path, "sh4-pc.ini");
+    FILE *f = fopen(path, write ? "w" : "r");
     if (out && n) out[0] = 0;
     if (!f) return;
     if (write) {
@@ -580,7 +597,10 @@ static void draw_options(int sel) {
         if (i == ROW_CHECK) { text(140, y, 30, c, "Check this copy"); continue; }
         if (i == ROW_IMPORT) { text(140, y, 30, c, "Import a .zip download"); continue; }
         if (i == ROW_MOD) { text(140, y, 30, c, "Install a mod"); continue; }
-        if (i == ROW_UPDATE) { text(140, y, 30, c, "Check for updates"); continue; }
+        if (i == ROW_UPDATE) {
+            text(140, y, 30, c, under_recomplauncher() ? "RecompLauncher keeps this up to date" : "Check for updates");
+            continue;
+        }
         text(140, y, 30, c, opts[i].label);
         char v[64];
         snprintf(v, sizeof v, i == sel ? "< %s >" : "%s", opt_name(&opts[i]));
@@ -784,9 +804,11 @@ static void options(void) {
         }
         if (sel == ROW_UPDATE && (in == IN_LEFT || in == IN_RIGHT || in == IN_OK)) {
 #ifdef _WIN32
-            check_updates();
+            if (under_recomplauncher()) row_note = "RecompLauncher keeps this up to date";
+            else check_updates();
 #else
-            row_note = "Updates are a Windows launcher feature";
+            row_note = under_recomplauncher() ? "RecompLauncher keeps this up to date"
+                                              : "Updates are a Windows launcher feature";
 #endif
         }
         if (in == IN_BACK || (sel == ROW_BACK && in == IN_OK)) {
