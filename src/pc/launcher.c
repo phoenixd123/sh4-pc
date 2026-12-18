@@ -52,7 +52,7 @@ ASSET(splash, "assets/splash.bmp")
 ASSET(logo, "assets/logo.bmp")
 ASSET(font, "assets/font.bmp")  /* ASCII 32-127, 16x6 cells of 40x80, baseline at 60, 36 px advance */
 
-Sh4Settings g_settings = {"1280x720", 0, 1, 0, 8, "", 0, 1, 1, 1};
+Sh4Settings g_settings = {"1280x720", 0, 1, 0, 8, "", 1, 1, 1};
 
 static void mods_screen(void);  /* the Mods screen, further down: Options and the menu both open it */
 
@@ -88,10 +88,6 @@ void sh4_settings_load(void) {
             g_settings.aniso = atoi(v);
             if (g_settings.aniso < 1) g_settings.aniso = 1;
             if (g_settings.aniso > 16) g_settings.aniso = 16;
-        } else if (!strcasecmp(k, "camera")) {
-            g_settings.camera = atoi(v);
-            if (g_settings.camera < 0) g_settings.camera = 0;
-            if (g_settings.camera > 2) g_settings.camera = 2;
         } else if (!strcasecmp(k, "grade")) {
             g_settings.grade = atoi(v);
             if (g_settings.grade < 0) g_settings.grade = 0;
@@ -113,7 +109,6 @@ void sh4_settings_save(void) {
         {"filter", g_settings.filter == 1 ? "1" : g_settings.filter == 2 ? "2" : "0"},
         {"aniso", g_settings.aniso == 16 ? "16" : g_settings.aniso == 8 ? "8" :
                   g_settings.aniso == 4 ? "4" : g_settings.aniso == 2 ? "2" : "1"},
-        {"camera", g_settings.camera == 1 ? "1" : g_settings.camera == 2 ? "2" : "0"},
         {"grade", g_settings.grade == 1 ? "1" : g_settings.grade == 2 ? "2" : "0"},
         {"fxaa", g_settings.fxaa ? "1" : "0"},
         {"sharp", g_settings.sharp ? "1" : "0"},
@@ -517,7 +512,6 @@ static Opt opts[] = {
     {"Vsync", "vsync", {"1", "0"}, {"On", "Off"}},
     {"Filter", "filter", {"0", "1", "2"}, {"Off", "CRT", "VHS"}},
     {"Anisotropic filtering", "aniso", {"1", "2", "4", "8", "16"}, {"Off", "2x", "4x", "8x", "16x"}},
-    {"Camera", "camera", {"0", "1", "2"}, {"Normal", "Over the shoulder", "First person"}},
     {"Enhanced graphics", "graphics", {"1", "0"}, {"On", "Off"}},
 };
 #define N_OPTS (int)(sizeof opts / sizeof *opts)
@@ -545,8 +539,7 @@ static void options_load(void) {
     opts[3].cur = g_settings.filter == 0 ? 0 : g_settings.filter == 1 ? 1 : 2;
     for (int j = 0; j < n_vals(&opts[4]); j++)
         if (atoi(opts[4].vals[j]) == g_settings.aniso) opts[4].cur = j;
-    opts[5].cur = g_settings.camera;
-    opts[6].cur = g_settings.grade || g_settings.fxaa || g_settings.sharp ? 0 : 1;
+    opts[5].cur = g_settings.grade || g_settings.fxaa || g_settings.sharp ? 0 : 1;
     for (int i = 0; i < N_OPTS; i++) opts[i].was = opts[i].cur;
 }
 
@@ -556,8 +549,7 @@ static void options_apply(void) {
     g_settings.vsync = opts[2].cur == 0;
     g_settings.filter = atoi(opts[3].vals[opts[3].cur]);
     g_settings.aniso = atoi(opts[4].vals[opts[4].cur]);
-    g_settings.camera = atoi(opts[5].vals[opts[5].cur]);
-    if (opts[6].cur != 0) {
+    if (opts[5].cur != 0) {
         g_settings.grade = 0;
         g_settings.fxaa = 0;
         g_settings.sharp = 0;
@@ -1141,15 +1133,16 @@ void launcher_run(void) {
                 continue;
             }
 #ifdef PORT_LAUNCHER_ONLY
-            /* This build has no recompiled game code. The copy's own NoCD executable is how an imported install
-             * runs without one; the launcher's work is done once it is running. */
-            if (sh4_start_original(g_game_dir)) {
-                fade(0);
-                exit(0);
-            }
-            say("Play", "This launcher has no recompiled game code.\n\nBuild the port from your own copy "
-                        "(docs/BUILD-WINDOWS.md), or use the copy's own SILENT HILL 4.exe in the game folder.");
-            continue;
+            /* This build has no recompiled game code: start the copy's own executable and wait for it, so the
+             * launcher that started this process (RecompLauncher, a shortcut) sees the whole session. */
+            rt_log("launcher: play, starting the copy's own executable from %s\n", g_game_dir);
+            fade(0);
+            SDL_DestroyWindow(win);
+            win = NULL;
+            free(font_px), font_px = NULL;
+            free(logo_px), logo_px = NULL;
+            int rc = sh4_run_original(g_game_dir);
+            exit(rc < 0 ? 1 : rc);
 #else
             rt_log("launcher: play, starting the port from %s\n", g_game_dir);
             sh4_settings_save();

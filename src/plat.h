@@ -11,7 +11,6 @@ int plat_height(void);
 /* sh4.ini's look settings, read by the renderer (d3d8/draw.c). */
 int plat_filter_mode(void);   /* 0 off, 1 CRT, 2 VHS */
 int plat_aniso(void);         /* anisotropic filtering, 1 = off */
-int plat_camera_mode(void);   /* 0 normal, 1 over the shoulder, 2 first person */
 int plat_grade(void);         /* 0 off, 1 cinematic, 2 vivid */
 int plat_fxaa(void);          /* 0 or 1 */
 int plat_sharp(void);         /* 0 or 1 */

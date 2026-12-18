@@ -1,10 +1,6 @@
-<div align=center>
+# Silent Hill 4: The Room — PC
 
-<h1>Silent Hill 4: The Room — PC</h1>
-
-<p><b>0.4.0</b> — ported to PC by <b>phoenixd123</b></p>
-
-</div>
+<p align=center><b>0.5.0</b> — ported to PC by <b>phoenixd123</b></p>
 
 <a href="https://recomplauncher.com/game/sh4-pc"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
@@ -32,9 +28,11 @@ what is in [CREDITS.md](CREDITS.md)**, and the state of every known problem is i
   the game: a warning screen, Play, Options, and a credit roll.
 - **Options that stick.** `sh4.ini` holds `resolution=`, `fullscreen=` and `vsync=`; the launcher edits them and the
   game window is created to match. `1920x1080` and `1280x720` are 16:9; `1024x768` and `640x480` are the 4:3 sizes.
-- **It remembers your game.** The folder is checked (the executable's SHA-256, not its name) and saved in
-  `sh4-pc.ini` beside the port, so later launches go straight to the launcher. A path argument, `SH4_DIR` and a
-  folder dropped on the window all work, and a PlayStation 2 disc is named as one instead of failing silently.
+- **It remembers your game.** The folder is checked and saved in `sh4-pc.ini` beside the port, so later
+  launches go straight to the launcher. A port built from your own copy checks the executable's SHA-256, not its
+  name; the launcher-only release accepts any PC copy with `SILENT HILL 4.exe` beside `data/`, because it starts
+  that copy's own executable. A path argument, `SH4_DIR` and a folder dropped on the window all work, and a
+  PlayStation 2 disc is named as one instead of failing silently.
 - **Mods**, installed from the launcher: `mods/<name>/files/…` replaces any file the game opens for reading, with
   `mods/load_order.txt` and `mod.ini` (`name=`, `enabled=`, `priority=`) setting the order. See [MODDING.md](MODDING.md).
 - **Screenshots**: **F12** writes the presented frame to `screenshots/sh4-<date>-<time>.png` at the game's own
@@ -47,10 +45,6 @@ what is in [CREDITS.md](CREDITS.md)**, and the state of every known problem is i
   and darker corners, or a VHS pass with colour bleed, grain and a slow roll. Off by default; a shader that fails
   to build leaves the plain blit alone.
 - **Anisotropic filtering** (`aniso=`, default 8, 1 = off), which is what keeps a texture sharp at grazing angles.
-- **Camera presets** (`camera=`, or Options > Camera): **Normal**, **Over the shoulder** (a wider lens with the
-  player left of centre) and **First person** (a tight lens from the head). SH4 hands its vertex shaders one
-  pre-combined matrix, so these are clip-space lenses applied to depth-tested 3D targets only; menus, movies and
-  the HUD keep their own framing. They are not a rebuilt camera rig — see [BUGS.md](BUGS.md) §8.
 - **Enhanced graphics** (`grade=`, `fxaa=`, `sharp=`, or Options > Enhanced graphics, on by default): a five-tap
   edge-aware smoothing pass, an unsharp mask, and a cinematic colour grade, all in the same GLSL 1.20 pass as the
   CRT/VHS filters. The Options row switches the pack together; the three `sh4.ini` keys switch each stage on its
@@ -86,38 +80,42 @@ has been played through in this fork; see [BUGS.md](BUGS.md).
 
 ### The launcher-only download
 
-The release download, `sh4-pc-0.4.0-Windows-x64.zip`, is the launcher built from this tree with the generated
+The release download, `sh4-pc-0.5.0-Windows-x64.zip`, is the launcher built from this tree with the generated
 game code left out; `tools/package-windows.sh` packs it into `dist/` after `tools/build-windows.sh`.
-It checks your copy, remembers it, edits `sh4.ini` and installs mods; **Play starts that copy's own
-`SILENT HILL 4.exe`** (the GOG executable), because there is no recompiled code in it. A build made from your own
-copy runs the port instead. The zip also has `recomplauncher.json` at the top for RecompLauncher.
+It accepts any PC copy with `SILENT HILL 4.exe` beside `data/`, remembers it, edits `sh4.ini` and installs mods;
+**Play starts that copy's own `SILENT HILL 4.exe`** and waits for it, because there is no recompiled code in it.
+A build made from your own copy runs the port instead, and needs the GOG 1.0 gog v5 executable. The zip also has
+`recomplauncher.json` at the top for RecompLauncher.
 
 ### RecompLauncher
 
 `recomplauncher.json` in the repo root and at the top of every release zip gives RecompLauncher the whole setup
 (the file follows the [RecompLauncher guide](https://github.com/elripalda/RecompLauncher)). Easy Setup asks for
-your GOG folder (`SILENT HILL 4.exe` beside `data/`), starts `sh4-pc.exe --game <folder> --data <data>`, and
+your game folder (`SILENT HILL 4.exe` beside `data/`), starts `sh4-pc.exe --game=<folder> --data=<data>`, and
 shows the settings from `sh4.ini` on the game's page: resolution, fullscreen, V-Sync, picture filter, anisotropic
-filtering, colour grade, edge smoothing and sharpening. Exit code `2` means the copy was refused (it is not the
-GOG 1.0 gog v5 executable); the launcher shows what to do.
+filtering, colour grade, edge smoothing and sharpening. In the launcher-only release those settings are written to
+`{data}/sh4.ini` for a port build; the copy's own `SILENT HILL 4.exe` does not read them. Exit code `2` means the
+folder is not a Silent Hill 4 copy (no `SILENT HILL 4.exe` beside `data/`); the launcher shows what to do.
 
 Under RecompLauncher, `--data` (or `RECOMPLAUNCHER_DATA`) moves the files the port writes to `{data}`
 (`recompdata`): `sh4.ini`, `sh4-pc.ini`, `sh4log.txt`, `mods/`, `screenshots/`, the shader cache in `cache/`, and
 in a build from your own copy the game's `save/` folder and `camera.cfg`. A build from your own copy saves there,
 so RecompLauncher backs them up and keeps them through updates; the launcher-only build starts the copy's own
-`SILENT HILL 4.exe` and waits for it to close, and that executable still writes its own saves into the GOG folder,
-which RecompLauncher does not back up. The Mods and Saves buttons on the game's page open `{data}/mods` and
-`{data}/save`. Without `--data` and `RECOMPLAUNCHER_DATA`, everything stays in the game folder as before.
+`SILENT HILL 4.exe` and waits for it to close, and that executable still writes its own saves into its game
+folder, which RecompLauncher does not back up. The Mods and Saves buttons on the game's page open `{data}/mods`
+and `{data}/save`. Without `--data` and `RECOMPLAUNCHER_DATA`, everything stays in the game folder as before.
 
 `--game <folder>` starts straight away and skips the launcher window; without it the launcher opens as before.
 By hand: `sh4-pc.exe --game "D:\Games\Silent Hill 4" --data "D:\Games\Silent Hill 4\recompdata"`.
 
 ## Where the game files come from
 
-Silent Hill 4: The Room was sold on four CDs in 2004 and re-released digitally by GOG. The port recompiles the
-**GOG 1.0 gog v5** executable, and only that one: the shapes of its functions are what the recompiler was written
-against, and another build's code would translate into something that crashes rather than runs. The launcher pins
-the SHA-256 rather than the file name, and names the hash it found when the copy is another release.
+Silent Hill 4: The Room was sold on four CDs in 2004 and re-released digitally by GOG. A port built from your
+copy recompiles the **GOG 1.0 gog v5** executable, and only that one: the shapes of its functions are what the
+recompiler was written against, and another build's code would translate into something that crashes rather than
+runs. That build pins the SHA-256 rather than the file name, and names the hash it found when the copy is another
+release. The launcher-only release has no recompiled code, so it accepts any PC copy with `SILENT HILL 4.exe`
+beside `data/` and starts that copy's own executable.
 
 **The PlayStation 2 release cannot be used.** It is a MIPS binary with the console's own data formats and hardware;
 this port is a recompilation of the PC build. Point the launcher at a PS2 image and it says exactly that, naming
@@ -138,7 +136,6 @@ The launcher's Options screen writes all of these except `nexus_key=`, which is 
 | `vsync=1` | `0` lets the game present as fast as it can |
 | `filter=0` | a look over the whole frame: `0` off, `1` CRT (scanlines, warm tube, darker corners), `2` VHS (colour bleed, grain, slow roll) |
 | `aniso=8` | anisotropic filtering, 1-16 (default 8, `1` = off) |
-| `camera=0` | `0` normal, `1` over the shoulder, `2` first person (lens presets; see [BUGS.md](BUGS.md) §8) |
 | `grade=1` | enhanced graphics colour grade: `0` off, `1` cinematic (default), `2` vivid |
 | `fxaa=1` | enhanced graphics edge smoothing, `0` or `1` (default 1) |
 | `sharp=1` | enhanced graphics sharpening, `0` or `1` (default 1) |
@@ -203,7 +200,6 @@ single view matrix to move without reverse-engineering each shader. **HD texture
 kind of reason: SH4 uploads paletted and DXT textures by offset, and this tree has no keyed texture path to replace
 them through. Both need the game running to develop against; [BUGS.md](BUGS.md) says so.
 
-The **camera presets** are lens changes rather than a new camera: they pan and zoom the projected image of
-depth-tested 3D targets. That makes over-the-shoulder framing real, but **First person** is a tight lens and the
-player character is still drawn (the port cannot identify that model's draws), and the HUD does not move. It is a
-framing option, not freecam or a first-person rig; §8 of [BUGS.md](BUGS.md) has the next step.
+The **camera presets** from 0.3.0 were removed in 0.5.0: First person only zoomed the picture and still drew the
+player, and the lens could move 3D passes that are not the world. They come back when they can be tested against
+the running game; §8 of [BUGS.md](BUGS.md) has the next step.

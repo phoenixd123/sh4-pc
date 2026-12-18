@@ -196,8 +196,10 @@ int sh4_check_copy(const char *path, char *dir, size_t dn, char *msg, size_t mn)
                                        "not the folder above it.", name);
             return SH4_COPY_NONE;
         }
-        sh4_sha256_file(full, exe);
         if (dir) snprintf(dir, dn, "%s", path);
+#ifndef PORT_LAUNCHER_ONLY
+        /* The recompiled code matches one executable by its hash. */
+        sh4_sha256_file(full, exe);
         if (strcasecmp(exe, GOG_V5_SHA256)) {
             if (msg) snprintf(msg, mn, "This is Silent Hill 4, but not the release this port recompiles.\n\n"
                                        "SILENT HILL 4.exe has SHA-256\n%s\n\n"
@@ -206,6 +208,14 @@ int sh4_check_copy(const char *path, char *dir, size_t dn, char *msg, size_t mn)
         }
         if (msg) snprintf(msg, mn, "Silent Hill 4: The Room, GOG 1.0 gog v5.\n\nSILENT HILL 4.exe matches the "
                                    "executable the port was written against.");
+#else
+        /* No recompiled code here: the launcher only starts the copy's own executable, so any PC copy with
+         * SILENT HILL 4.exe beside data/ works; the hash check belongs to a build made from the copy. */
+        (void)exe;
+        if (msg) snprintf(msg, mn, "Silent Hill 4: The Room, PC copy.\n\nThis launcher build starts this copy's own "
+                                   "SILENT HILL 4.exe. A build made from your own copy runs the recompiled port and "
+                                   "needs the GOG 1.0 gog v5 executable.");
+#endif
         return SH4_COPY_GAME;
     }
 
@@ -354,31 +364,42 @@ int sh4_import_zip(const char *zip, char *dir, size_t dn, char *msg, size_t mn) 
 }
 
 #ifdef _WIN32
-int sh4_start_original(const char *dir) {
-    char exe[700], name[260];
-    STARTUPINFOA si;
-    PROCESS_INFORMATION pi;
+/* Start the copy's own executable with the wide-character API and a quoted command line, so a GOG folder
+ * with spaces or non-ASCII characters in its path works. 1 when it started, with `pi` open. */
+static int start_original(const char *dir, PROCESS_INFORMATION *pi, char *exe, size_t exen) {
+    char name[260];
     if (!dir || !*dir || !find_in(dir, "SILENT HILL 4.exe", name, sizeof name)) return 0;
-    snprintf(exe, sizeof exe, "%s/%s", dir, name);
+    snprintf(exe, exen, "%s/%s", dir, name);
+    wchar_t wdir[700], wexe[1400], wcmd[1404];
+    int dn = MultiByteToWideChar(CP_ACP, 0, dir, -1, wdir, (int)(sizeof wdir / sizeof *wdir));
+    int en = MultiByteToWideChar(CP_ACP, 0, exe, -1, wexe, (int)(sizeof wexe / sizeof *wexe));
+    if (dn <= 0 || en <= 0) return 0;
+    for (wchar_t *p = wexe; *p; p++)
+        if (*p == '/') *p = '\\';
+    for (wchar_t *p = wdir; *p; p++)
+        if (*p == '/') *p = '\\';
+    swprintf(wcmd, sizeof wcmd / sizeof *wcmd, L"\"%ls\"", wexe);
+    STARTUPINFOW si;
     memset(&si, 0, sizeof si);
     si.cb = sizeof si;
-    if (!CreateProcessA(exe, NULL, NULL, NULL, FALSE, 0, NULL, dir, &si, &pi)) return 0;
-    CloseHandle(pi.hThread);
+    if (!CreateProcessW(wexe, wcmd, NULL, NULL, FALSE, 0, NULL, wdir, &si, pi)) return 0;
+    CloseHandle(pi->hThread);
+    return 1;
+}
+
+int sh4_start_original(const char *dir) {
+    PROCESS_INFORMATION pi;
+    char exe[700];
+    if (!start_original(dir, &pi, exe, sizeof exe)) return 0;
     CloseHandle(pi.hProcess);
     rt_log("launcher: started the copy's own %s", exe);
     return 1;
 }
 
 int sh4_run_original(const char *dir) {
-    char exe[700], name[260];
-    STARTUPINFOA si;
     PROCESS_INFORMATION pi;
-    if (!dir || !*dir || !find_in(dir, "SILENT HILL 4.exe", name, sizeof name)) return -1;
-    snprintf(exe, sizeof exe, "%s/%s", dir, name);
-    memset(&si, 0, sizeof si);
-    si.cb = sizeof si;
-    if (!CreateProcessA(exe, NULL, NULL, NULL, FALSE, 0, NULL, dir, &si, &pi)) return -1;
-    CloseHandle(pi.hThread);
+    char exe[700];
+    if (!start_original(dir, &pi, exe, sizeof exe)) return -1;
     WaitForSingleObject(pi.hProcess, INFINITE);
     DWORD code = 0;
     GetExitCodeProcess(pi.hProcess, &code);

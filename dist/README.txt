@@ -8,46 +8,47 @@ contain it.
 
 What works in this build
 - the warning screen, the menu, Options (resolution, fullscreen, vsync, CRT or
-  VHS filter, anisotropic filtering, camera preset, enhanced graphics, game
-  folder, a game file or disc, check this copy, import a .zip download, install
-  a mod, check for updates - or "RecompLauncher keeps this up to date" when
-  RecompLauncher starts it) and the credits roll
-- what you hand it: a game folder, the game's own SILENT HILL 4.exe, a
-  PlayStation 2 disc image (.iso, .bin, .cue), or a pre-installed game
-  download (.zip with SILENT HILL 4.exe and data/ inside). Each one is
-  identified from its contents: the executable by its SHA-256, so another
-  release is named instead of started; a PS2 disc is named with the program it
-  boots and offered to PCSX2 when that is installed; the zip is unpacked
+  VHS filter, anisotropic filtering, enhanced graphics, game folder, a game
+  file or disc, check this copy, import a .zip download, install a mod, check
+  for updates - or "RecompLauncher keeps this up to date" when RecompLauncher
+  starts it) and the credits roll
+- what you hand it: a game folder with SILENT HILL 4.exe beside data/ (any PC
+  copy; a port build made from your own copy additionally checks the
+  executable's SHA-256 and needs GOG 1.0 gog v5), a PlayStation 2 disc image
+  (.iso, .bin, .cue), or a pre-installed game download (.zip with
+  SILENT HILL 4.exe and data/ inside). A PS2 disc is named with the program
+  it boots and offered to PCSX2 when that is installed; the zip is unpacked
   beside itself without needing tar.exe.
 - the folder you point it at is remembered in sh4-pc.ini beside the
-  executable, and the launcher's settings are written to sh4.ini in the game
-  folder.
+  executable, and the launcher's settings are written to sh4.ini in the data
+  folder (recompdata under RecompLauncher or --data) or in the game folder.
 - mods: Options > Install a mod takes a .zip and puts it in mods/ beside the
   game. Mods (or M) opens the Mods screen: what is installed, and the Nexus
   Mods list for Silent Hill 4 with your own nexus_key= in sh4.ini.
 - Check for updates asks GitHub for the newest release and installs it after
   the launcher closes.
 
-Filters, anisotropic filtering, the camera presets, the enhanced-graphics
-stages and the Nexus screen have not been run against the game here (there is
-no copy of it on the machine that built this). They are not claimed to work
-beyond what compiling proves. The camera presets are lens changes: First
-person is a tight lens and still draws the player, and the HUD does not move.
+Filters, anisotropic filtering and the enhanced-graphics stages have not been
+run against the game here (there is no copy of it on the machine that built
+this). They are not claimed to work beyond what compiling proves. The camera
+presets from 0.3.0 were removed: First person only zoomed the picture.
 
 What does not work in this build
 - Play as the port. The game's own code is the recompiled part, which is
-  missing here, so Play offers to start the copy's own SILENT HILL 4.exe
-  (the GOG executable). Build from your copy for the port itself:
-  docs/BUILD-WINDOWS.md.
+  missing here, so Play starts the copy's own SILENT HILL 4.exe (the PC
+  executable in the game folder) and waits for it. Build from your copy for
+  the port itself: docs/BUILD-WINDOWS.md.
 
 RecompLauncher
-  The zip carries recomplauncher.json. Easy Setup asks for your GOG folder
+  The zip carries recomplauncher.json. Easy Setup asks for your game folder
   (SILENT HILL 4.exe beside data/) and starts the game with
-  sh4-pc.exe --game <folder> --data <data>. Under RecompLauncher the port's
+  sh4-pc.exe --game=<folder> --data=<data>. Under RecompLauncher the port's
   files (sh4.ini, sh4-pc.ini, sh4log.txt, mods/, screenshots/, cache/) go to
-  the data folder recompdata instead of the GOG folder. This launcher-only
+  the data folder recompdata instead of the game folder. This launcher-only
   build starts the copy's own SILENT HILL 4.exe; that executable still writes
-  its saves into the GOG folder. The self-update row is off under
+  its saves into its game folder, so RecompLauncher does not back them up.
+  The settings on the game's page are written to recompdata/sh4.ini; the
+  copy's own executable does not read them. The self-update row is off under
   RecompLauncher.
 
 Usage

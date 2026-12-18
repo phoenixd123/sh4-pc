@@ -60,25 +60,18 @@ Saves are the game's own files in its folder (`save/`), written through the Win3
 or with `--data <folder>` / `RECOMPLAUNCHER_DATA`, they are written to `save/` in that data folder instead
 (`recompdata/save`). Nothing migrates them between versions, because the format is the game's; keep a copy before
 switching builds. The launcher-only build runs the copy's own `SILENT HILL 4.exe`, which still writes its saves
-into the GOG folder.
+into its game folder.
 
-### 8. Camera presets are clip-space lenses, not a camera rig
+### 8. Camera presets were removed until they can be tested
 
-The Silent Hill 3 port's **F1 freecam** and **F2 over-the-shoulder / first-person camera** shift the view matrix at
-`SetTransform`, which works because that renderer applies the view itself. SH4's game code builds a combined
-world-view-projection and uploads it in its vertex-shader constants; `Device.view` is only the fixed-function
-path, so shifting it would move some draws and not others.
-
-This fork's **camera=1/2** presets therefore change the projected image in the vertex shader instead: after the
-clip position is formed, `uLens` pans it and scales the field of view. It is applied only when the target is at
-least 512x256, has depth testing on and is not square, which keeps menus, movies, the HUD and shadow passes on
-their own framing. Consequences that a real camera would not have: the player model is still drawn in
-**First person** (the port cannot identify that model's draws) and the character moves with the scene rather than
-being tracked. **Freecam remains absent.**
+The 0.3.0 camera presets were clip-space lenses in the vertex shader: they panned and zoomed projected 3D
+targets, but **First person** only tightened the lens and still drew the player, and the lens could also move 3D
+passes that are not the world. They are removed in 0.5.0: there is no `camera=` setting, no Options row, and no
+`uLens` transform in the translated shaders. **Freecam also remains absent.**
 
 **What a fix needs:** a trace of the constant registers each vertex shader reads for a frame (the port already
 logs shader source and constants), then the matrix registers found by comparing two frames with a known camera
-move; with those, the view can be moved before projection and the player draw hidden.
+move; with those, the view can be moved before projection, only on world draws, and the player draw hidden.
 
 ### 9. HD texture packs are not supported
 
@@ -92,7 +85,7 @@ palette) and a lookup before upload. It needs the game to produce a corpus to te
 
 Both were built and compiled, and their failure paths are written, but this machine has no Nexus account and no
 published release to update from. **What a fix needs:** a personal `nexus_key=` for the list, a Premium account
-for the download path, and a tagged release whose asset is named `...win64.zip` for the updater. The Nexus game
+for the download path, and a tagged release whose asset is named `...-Windows-x64.zip` or `...win64.zip` for the updater. The Nexus game
 domain used is `silenthill4`; if the site's domain differs the list answers 404 and the code says so.
 
 ### 11. The filters and anisotropic filtering are not seen running

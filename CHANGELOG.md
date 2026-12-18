@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.5.0 — RecompLauncher fixes, camera presets removed
+
+Fixes for starting the game from RecompLauncher, and the untested camera presets are gone.
+
+### Fixed
+
+- **Easy Setup arguments:** `recomplauncher.json` now passes `--game={input:game}` and `--data={data}`, each flag
+  and its value in one argument as the RecompLauncher guide asks. A separate `--game` could be left without its
+  value when the copy was not chosen. The argument parser also no longer takes a following `--flag` as a value.
+- **The RecompLauncher listing title:** the README's first markdown heading was inside a shell code block
+  (`# 1. Ghidra exports...`), so recomplauncher.com titled the game with it. The README now starts with
+  `# Silent Hill 4: The Room — PC`.
+- **The launcher-only release accepts any PC copy** with `SILENT HILL 4.exe` beside `data/`. It has no
+  recompiled code and only starts that copy's own executable, so the GOG 1.0 gog v5 SHA-256 check is now kept
+  for the port build made from a copy; it was refusing working copies in the launcher-only release with exit
+  code 2.
+- **Starting the copy's executable** now uses the wide-character `CreateProcessW` with a quoted command line, so
+  a game folder with spaces or non-ASCII characters in its path works. Exit code 2 now only means the folder is
+  not a Silent Hill 4 copy; a failure to start the executable returns 1.
+- **Play in the launcher-only build waits for the copy's executable**, like `--game` does, so RecompLauncher sees
+  the whole session and the game's exit code.
+
+### Removed
+
+- **Camera presets** (`camera=`, Options > Camera): First person only zoomed the picture and still drew the
+  player, and the lens could move 3D passes that are not the world. The `uLens` shader change, the Options row and
+  the `camera=` key are removed; old `camera=` lines in `sh4.ini` are left alone and ignored. They return when
+  they can be tested with the game.
+
+### Tested
+
+- The Windows launcher-only build compiles and links, and `tools/package-windows.sh` writes
+  `dist/sh4-pc-0.5.0-Windows-x64.zip` with `sh4-pc.exe`, `SDL2.dll`, `README.txt` and `recomplauncher.json` at the
+  top. `recomplauncher.json` passes the RecompLauncher schema and all eight settings keys exist in code.
+- Headless launcher checks: plain start opens the launcher, `--game=<missing>` exits 2 with its message, and the
+  `RECOMPLAUNCHER=1` Options run writes `sh4.ini` without a camera key.
+
+### Not tested
+
+- Still no copy of Silent Hill 4 on this machine: starting a real copy's `SILENT HILL 4.exe`, game behaviour and
+  RecompLauncher itself were not run here.
+
 ## 0.4.0 — RecompLauncher support
 
 Easy Setup, settings and updates through [RecompLauncher](https://recomplauncher.com/game/sh4-pc). Nothing

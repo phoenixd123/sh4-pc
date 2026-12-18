@@ -11,7 +11,7 @@
 #include <stddef.h>
 
 #ifndef PORT_VERSION
-#define PORT_VERSION "0.4.0"
+#define PORT_VERSION "0.5.0"
 #endif
 
 #define UPDATER_REPO "phoenixd123/sh4-pc"
