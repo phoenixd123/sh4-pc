@@ -59,8 +59,10 @@ They are the game's own screens, drawn by the recompiled code; nothing in this f
 Saves are the game's own files in its folder (`save/`), written through the Win32 bridges. Under RecompLauncher,
 or with `--data <folder>` / `RECOMPLAUNCHER_DATA`, they are written to `save/` in that data folder instead
 (`recompdata/save`). Nothing migrates them between versions, because the format is the game's; keep a copy before
-switching builds. The launcher-only build runs the copy's own `SILENT HILL 4.exe`, which still writes its saves
-into its game folder.
+switching builds. The launcher-only build runs the copy's own `SILENT HILL 4.exe`; when `--data` (or
+`RECOMPLAUNCHER_DATA`) is set, the copy's `save/` is made a directory link to `{data}/save` before it starts
+(existing saves are copied there first), so RecompLauncher backs them up. If the copy folder is not writable, the
+link is skipped and the game saves into its own folder as before.
 
 ### 8. Camera presets were removed until they can be tested
 

@@ -15,8 +15,10 @@
 #include "../mods/zip.h"
 #ifdef _WIN32
 #include <windows.h>
+#include <winioctl.h>
 #include <commdlg.h>
 #include <shlobj.h>
+#include <wchar.h>
 #include <SDL.h>
 #endif
 
@@ -364,11 +366,176 @@ int sh4_import_zip(const char *zip, char *dir, size_t dn, char *msg, size_t mn) 
 }
 
 #ifdef _WIN32
+/* ---- the copy's save folder, under {data} so RecompLauncher backs it up ---- */
+
+/* The original executable keeps its saves in save/ beside itself. The launcher-only build is started by
+ * RecompLauncher with --data; a directory junction turns that save/ into {data}/save, which recomplauncher.json
+ * lists, so backups and restores find the original game's saves too. Best effort: on any failure the copy is
+ * left as it was and the game still saves into it. */
+static int make_dirs_w(const wchar_t *path) {
+    wchar_t tmp[1024];
+    if (!path || !*path || wcslen(path) >= sizeof tmp / sizeof *tmp) return 0;
+    wcscpy(tmp, path);
+    for (size_t i = 1; tmp[i]; i++) {
+        if (tmp[i] == L'/') tmp[i] = L'\\';
+        if (tmp[i] != L'\\' || (i == 2 && tmp[1] == L':')) continue;
+        wchar_t c = tmp[i];
+        tmp[i] = 0;
+        if (!CreateDirectoryW(tmp, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
+            DWORD a = GetFileAttributesW(tmp);
+            if (a == INVALID_FILE_ATTRIBUTES || !(a & FILE_ATTRIBUTE_DIRECTORY)) { tmp[i] = c; return 0; }
+        }
+        tmp[i] = c;
+    }
+    if (!CreateDirectoryW(tmp, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
+        DWORD a = GetFileAttributesW(tmp);
+        if (a == INVALID_FILE_ATTRIBUTES || !(a & FILE_ATTRIBUTE_DIRECTORY)) return 0;
+    }
+    return 1;
+}
+
+/* Copies files under src into dst; a file already in dst that is the same age or newer is kept. */
+static int copy_tree_w(const wchar_t *src, const wchar_t *dst) {
+    wchar_t pat[1200];
+    WIN32_FIND_DATAW fd;
+    HANDLE h;
+    if (swprintf(pat, sizeof pat / sizeof *pat, L"%ls\\*", src) < 0) return 0;
+    h = FindFirstFileW(pat, &fd);
+    if (h == INVALID_HANDLE_VALUE) return GetLastError() == ERROR_FILE_NOT_FOUND;
+    int ok = 1;
+    do {
+        if (!wcscmp(fd.cFileName, L".") || !wcscmp(fd.cFileName, L"..")) continue;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+        wchar_t s[1200], d[1200];
+        if (swprintf(s, sizeof s / sizeof *s, L"%ls\\%ls", src, fd.cFileName) < 0 ||
+            swprintf(d, sizeof d / sizeof *d, L"%ls\\%ls", dst, fd.cFileName) < 0) { ok = 0; break; }
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            if (!make_dirs_w(d) || !copy_tree_w(s, d)) { ok = 0; break; }
+        } else {
+            WIN32_FILE_ATTRIBUTE_DATA fb;
+            if (GetFileAttributesExW(d, GetFileExInfoStandard, &fb) &&
+                CompareFileTime(&fb.ftLastWriteTime, &fd.ftLastWriteTime) >= 0) continue;
+            if (!CopyFileW(s, d, FALSE)) { ok = 0; break; }
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return ok;
+}
+
+static int remove_tree_w(const wchar_t *path) {
+    DWORD a = GetFileAttributesW(path);
+    if (a == INVALID_FILE_ATTRIBUTES) return 1;
+    if (a & FILE_ATTRIBUTE_REPARSE_POINT) return RemoveDirectoryW(path) != 0;
+    if (!(a & FILE_ATTRIBUTE_DIRECTORY)) return DeleteFileW(path) != 0;
+    wchar_t pat[1200];
+    WIN32_FIND_DATAW fd;
+    if (swprintf(pat, sizeof pat / sizeof *pat, L"%ls\\*", path) < 0) return 0;
+    HANDLE h = FindFirstFileW(pat, &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        int ok = 1;
+        do {
+            if (!wcscmp(fd.cFileName, L".") || !wcscmp(fd.cFileName, L"..")) continue;
+            wchar_t c[1200];
+            if (swprintf(c, sizeof c / sizeof *c, L"%ls\\%ls", path, fd.cFileName) < 0 || !remove_tree_w(c)) {
+                ok = 0;
+                break;
+            }
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+        if (!ok) return 0;
+    }
+    return RemoveDirectoryW(path) != 0;
+}
+
+/* A directory junction `link` -> `target` (no administrator rights needed, unlike a symbolic link). */
+static int make_junction(const wchar_t *link, const wchar_t *target) {
+    wchar_t full[1024], subst[1040];
+    typedef struct {
+        DWORD tag;
+        WORD len, res, sub_off, sub_len, print_off, print_len;
+        WCHAR buf[1];
+    } JunctionBuf;
+    uint8_t raw[4096];
+    DWORD n = GetFullPathNameW(target, (DWORD)(sizeof full / sizeof *full), full, NULL);
+    if (!n || n >= sizeof full / sizeof *full) return 0;
+    if (swprintf(subst, sizeof subst / sizeof *subst, L"\\??\\%ls", full) < 0) return 0;
+    size_t sl = wcslen(subst), pl = wcslen(full);
+    if (!CreateDirectoryW(link, NULL)) return 0;
+    memset(raw, 0, sizeof raw);
+    JunctionBuf *jb = (JunctionBuf *)raw;
+    jb->tag = IO_REPARSE_TAG_MOUNT_POINT;
+    jb->sub_len = (WORD)(sl * sizeof(WCHAR));
+    jb->print_off = (WORD)((sl + 1) * sizeof(WCHAR));
+    jb->print_len = (WORD)(pl * sizeof(WCHAR));
+    jb->len = (WORD)(8 + (sl + 1 + pl + 1) * sizeof(WCHAR));
+    memcpy(jb->buf, subst, (sl + 1) * sizeof(WCHAR));
+    memcpy(jb->buf + sl + 1, full, (pl + 1) * sizeof(WCHAR));
+    DWORD rawlen = 16 + (DWORD)((sl + 1 + pl + 1) * sizeof(WCHAR));
+    int ok = 0;
+    if (rawlen <= sizeof raw) {
+        HANDLE h = CreateFileW(link, GENERIC_WRITE, 0, NULL, OPEN_EXISTING,
+                               FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+        if (h != INVALID_HANDLE_VALUE) {
+            DWORD got = 0;
+            ok = DeviceIoControl(h, FSCTL_SET_REPARSE_POINT, raw, rawlen, NULL, 0, &got, NULL) != 0;
+            CloseHandle(h);
+        }
+    }
+    if (!ok) RemoveDirectoryW(link);
+    return ok;
+}
+
+static int redirect_saves(const char *dir, const char *data) {
+    wchar_t wdir[700], wdata[700], link[1200], target[1200];
+    if (MultiByteToWideChar(CP_ACP, 0, dir, -1, wdir, (int)(sizeof wdir / sizeof *wdir)) <= 0 ||
+        MultiByteToWideChar(CP_ACP, 0, data, -1, wdata, (int)(sizeof wdata / sizeof *wdata)) <= 0) return 0;
+    for (wchar_t *p = wdir; *p; p++) if (*p == L'/') *p = L'\\';
+    for (wchar_t *p = wdata; *p; p++) if (*p == L'/') *p = L'\\';
+    if (swprintf(link, sizeof link / sizeof *link, L"%ls\\save", wdir) < 0 ||
+        swprintf(target, sizeof target / sizeof *target, L"%ls\\save", wdata) < 0) return 0;
+    if (!make_dirs_w(target)) {
+        rt_log("[saves] cannot make %ls, saves stay in the copy", target);
+        return 0;
+    }
+    DWORD a = GetFileAttributesW(link);
+    if (a == INVALID_FILE_ATTRIBUTES) {
+        if (!make_junction(link, target)) {
+            rt_log("[saves] cannot link %ls to %ls, saves stay in the copy", link, target);
+            return 0;
+        }
+        rt_log("[saves] %ls -> %ls", link, target);
+        return 1;
+    }
+    if (a & FILE_ATTRIBUTE_REPARSE_POINT) return 1;  /* already linked */
+    if (!(a & FILE_ATTRIBUTE_DIRECTORY)) {
+        rt_log("[saves] %ls is not a folder, saves stay where they are", link);
+        return 0;
+    }
+    /* First run with an existing save folder: keep every save under {data}/save, then link it. */
+    if (!copy_tree_w(link, target)) {
+        rt_log("[saves] cannot copy %ls to %ls, saves stay in the copy", link, target);
+        return 0;
+    }
+    if (!remove_tree_w(link)) {
+        rt_log("[saves] cannot replace %ls with a link, saves stay in the copy", link);
+        return 0;
+    }
+    if (!make_junction(link, target)) {
+        CreateDirectoryW(link, NULL);
+        copy_tree_w(target, link);
+        rt_log("[saves] cannot link %ls to %ls, saves stay in the copy", link, target);
+        return 0;
+    }
+    rt_log("[saves] moved %ls to %ls and linked it", link, target);
+    return 1;
+}
+
 /* Start the copy's own executable with the wide-character API and a quoted command line, so a GOG folder
  * with spaces or non-ASCII characters in its path works. 1 when it started, with `pi` open. */
 static int start_original(const char *dir, PROCESS_INFORMATION *pi, char *exe, size_t exen) {
     char name[260];
     if (!dir || !*dir || !find_in(dir, "SILENT HILL 4.exe", name, sizeof name)) return 0;
+    if (g_data_dir[0]) redirect_saves(dir, g_data_dir);
     snprintf(exe, exen, "%s/%s", dir, name);
     wchar_t wdir[700], wexe[1400], wcmd[1404];
     int dn = MultiByteToWideChar(CP_ACP, 0, dir, -1, wdir, (int)(sizeof wdir / sizeof *wdir));

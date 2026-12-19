@@ -45,8 +45,9 @@ RecompLauncher
   sh4-pc.exe --game=<folder> --data=<data>. Under RecompLauncher the port's
   files (sh4.ini, sh4-pc.ini, sh4log.txt, mods/, screenshots/, cache/) go to
   the data folder recompdata instead of the game folder. This launcher-only
-  build starts the copy's own SILENT HILL 4.exe; that executable still writes
-  its saves into its game folder, so RecompLauncher does not back them up.
+  build starts the copy's own SILENT HILL 4.exe; before it starts, the copy's
+  save folder is linked to recompdata/save (existing saves are copied there
+  first), so RecompLauncher backs up and restores the game's saves.
   The settings on the game's page are written to recompdata/sh4.ini; the
   copy's own executable does not read them. The self-update row is off under
   RecompLauncher.

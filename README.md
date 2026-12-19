@@ -1,6 +1,6 @@
 # Silent Hill 4: The Room — PC
 
-<p align=center><b>0.5.0</b> — ported to PC by <b>phoenixd123</b></p>
+<p align=center><b>0.6.0</b> — ported to PC by <b>phoenixd123</b></p>
 
 <a href="https://recomplauncher.com/game/sh4-pc"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
@@ -80,7 +80,7 @@ has been played through in this fork; see [BUGS.md](BUGS.md).
 
 ### The launcher-only download
 
-The release download, `sh4-pc-0.5.0-Windows-x64.zip`, is the launcher built from this tree with the generated
+The release download, `sh4-pc-0.6.0-Windows-x64.zip`, is the launcher built from this tree with the generated
 game code left out; `tools/package-windows.sh` packs it into `dist/` after `tools/build-windows.sh`.
 It accepts any PC copy with `SILENT HILL 4.exe` beside `data/`, remembers it, edits `sh4.ini` and installs mods;
 **Play starts that copy's own `SILENT HILL 4.exe`** and waits for it, because there is no recompiled code in it.
@@ -100,10 +100,10 @@ folder is not a Silent Hill 4 copy (no `SILENT HILL 4.exe` beside `data/`); the 
 Under RecompLauncher, `--data` (or `RECOMPLAUNCHER_DATA`) moves the files the port writes to `{data}`
 (`recompdata`): `sh4.ini`, `sh4-pc.ini`, `sh4log.txt`, `mods/`, `screenshots/`, the shader cache in `cache/`, and
 in a build from your own copy the game's `save/` folder and `camera.cfg`. A build from your own copy saves there,
-so RecompLauncher backs them up and keeps them through updates; the launcher-only build starts the copy's own
-`SILENT HILL 4.exe` and waits for it to close, and that executable still writes its own saves into its game
-folder, which RecompLauncher does not back up. The Mods and Saves buttons on the game's page open `{data}/mods`
-and `{data}/save`. Without `--data` and `RECOMPLAUNCHER_DATA`, everything stays in the game folder as before.
+so RecompLauncher backs them up and keeps them through updates. The launcher-only build starts the copy's own
+`SILENT HILL 4.exe` and waits for it to close; before it starts, `<game folder>/save` is made a directory link to
+`{data}/save` (saves already in the copy are copied there first), so the original executable's saves are backed up
+and restored too. The Mods and Saves buttons on the game's page open `{data}/mods` and `{data}/save`. Without `--data` and `RECOMPLAUNCHER_DATA`, everything stays in the game folder as before.
 
 `--game <folder>` starts straight away and skips the launcher window; without it the launcher opens as before.
 By hand: `sh4-pc.exe --game "D:\Games\Silent Hill 4" --data "D:\Games\Silent Hill 4\recompdata"`.

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0 — saves backed up under RecompLauncher
+
+### Added
+
+- **Launcher-only saves go to `{data}/save`.** The release starts the copy's own `SILENT HILL 4.exe`, which writes
+  its saves into `save/` beside its executable. When RecompLauncher starts it (`--data` / `RECOMPLAUNCHER_DATA`),
+  that `save/` folder is now made a directory link to `{data}/save`, the folder `recomplauncher.json` lists. Saves
+  already in the copy are copied into `{data}/save` first. RecompLauncher now backs up and restores them, and the
+  Saves button opens the folder that receives them. If the copy folder is not writable the link is skipped and
+  the game saves into its own folder as before.
+
+### Tested
+
+- The Windows launcher-only build compiles and links, and the packaged zip contains the updated manifest and
+  README.
+- Headless check with a dummy `SILENT HILL 4.exe`: a `save/` folder with an old save is copied into `{data}/save`
+  and replaced by a link; a save the started executable writes into `save/` lands in `{data}/save`.
+
+### Not tested
+
+- Still no copy of Silent Hill 4 on this machine: the original game's real save writes and RecompLauncher itself
+  were not run here.
+
 ## 0.5.0 — RecompLauncher fixes, camera presets removed
 
 Fixes for starting the game from RecompLauncher, and the untested camera presets are gone.
