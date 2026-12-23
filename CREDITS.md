@@ -5,7 +5,7 @@ game; you need your own copy of Silent Hill 4: The Room for PC (GOG, 1.0 gog v5)
 
 ## This port
 
-**phoenixd123** (@phoenixdobsonyc on Instagram) is the only contributor to this port: the PC platform layer
+**phoenixd123** is the only contributor to this port: the PC platform layer
 (`src/pc/`), the launcher and its Mods/Options screens, the filters and anisotropic filtering, the game-folder,
 copy and download handling, the mod system, screenshots, the build scripts and this documentation.
 
