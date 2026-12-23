@@ -30,8 +30,11 @@ own keystore (`apksigner`) before installing it.
 On Windows, run the script from Git Bash or MSYS2. It writes the repository path in the form Windows CMake reads,
 and uses the JDK, SDK, CMake, Ninja and NDK that `JAVA_HOME` and `ANDROID_HOME` name. The release APK attached to
 the v0.7.0 release, `sh4-pc-0.7.0-Android-arm64-v8a.apk`, is the launcher-only build signed with the Android debug
-key (as the debug build is), so it installs directly. That key is the same on every Android SDK, so the APK is for
-sideloading, not for a store.
+key (as the debug build is), so it installs directly. That debug key was generated on the build machine and is not
+a private release key: a debug build made on another machine has a different key, so it cannot install as an
+update over this APK (uninstall it first). The APK is for sideloading, not for a store. It was made from
+`bash tools/build-android.sh --release` with `zipalign -p 4` and `apksigner sign --ks ~/.android/debug.keystore
+--ks-key-alias androiddebugkey` (the SDK's debug keystore).
 
 ## Where the files go on the device
 
@@ -65,8 +68,9 @@ sideloading, not for a store.
 The launcher-only Android build compiles on Windows (Git Bash, JDK 17, Android SDK with the tools above, NDK
 25.2.9519653, SDL2 2.30.9, Gradle 8.1.1, AGP 8.1.1) and produces an arm64-v8a APK: package
 `org.phoenixd123.sh4pc`, version name `0.7.0`, minSdk 19, targetSdk 34, holding `classes.dex`,
-`lib/arm64-v8a/libmain.so` and `lib/arm64-v8a/libSDL2.so`. The APK passed `aapt2 dump badging`, `apksigner verify`
-and `zipalign -c 4`, and its native libraries are AArch64 ELF files with every symbol resolved.
+`lib/arm64-v8a/libmain.so` and `lib/arm64-v8a/libSDL2.so`. `aapt2 dump badging` shows its package and SDK levels,
+`apksigner verify` accepts its v1, v2 and v3 signatures, `zipalign -c -p 4` passes, and its native libraries are
+AArch64 ELF files with every symbol resolved.
 
 **It has not been installed or run on a device or emulator.** In particular:
 

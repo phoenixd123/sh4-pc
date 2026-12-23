@@ -37,10 +37,12 @@ presets from 0.3.0 were removed: First person only zoomed the picture.
 
 Platforms
 - Windows is the tested build. macOS and Android builds are made from the
-  same source (docs/BUILD-MACOS.md, docs/BUILD-ANDROID.md) but have not been
-  compiled or run by the person who wrote them. On Android the port uses
-  OpenGL ES 2.0; the launcher works by touch, the game needs a gamepad and a
-  port build (not this launcher-only zip).
+  same source (docs/BUILD-MACOS.md, docs/BUILD-ANDROID.md). The macOS build
+  has not been compiled or run. The Android launcher-only build compiles and
+  its APK is on the 0.7.0 release, but it has not been installed or run on a
+  device. On Android the port uses OpenGL ES 2.0; the launcher works by
+  touch, the game needs a gamepad and a port build (not the launcher-only
+  APK).
 
 What does not work in this build
 - Play as the port. The game's own code is the recompiled part, which is

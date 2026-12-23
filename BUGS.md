@@ -85,15 +85,18 @@ layout at those sizes is untested.
 
 **What a fix needs:** build from a copy, change each value, and check the log and the picture/sound.
 
-### 10. macOS and Android builds are untested
+### 10. macOS build is untested; the Android build is not run on a device
 
-The macOS build (`tools/build-macos.sh`, `tools/make-macos-app.sh`) and the Android build (`tools/build-android.sh`,
-`android/`) were written without a Mac or an Android SDK/NDK. They have not been compiled or run. Known risks:
+The macOS build (`tools/build-macos.sh`, `tools/make-macos-app.sh`) was written without a Mac and has not been
+compiled or run. The Android build (`tools/build-android.sh`, `android/`) compiles on Windows (Git Bash, JDK 17,
+NDK 25.2.9519653, SDL2 2.30.9) and its launcher-only APK `sh4-pc-0.7.0-Android-arm64-v8a.apk` is attached to the
+0.7.0 release, but it has not been installed or run on a device or emulator, and the full port has not been built
+for Android. Known risks:
 - macOS offers only OpenGL 4.1 **core** on modern systems, while the game's renderer asks for a 2.1 compatibility
   context; the launcher (no OpenGL) is expected to work, the full port's rendering may not.
-- Android runs OpenGL ES 2.0; the shader header and ES branches, the CPU DXT decode path, the `SDL_Renderer`
-  launcher, touch swipes/taps, the Game folder list and typed-path screen, the external-storage folder and the
-  automatic game folder lookup have not been exercised on a GPU or phone.
+- Android runs OpenGL ES 2.0; the shader header and ES branches compile, but the CPU DXT decode path, the
+  `SDL_Renderer` launcher, touch swipes/taps, the Game folder list and typed-path screen, the external-storage
+  folder and the automatic game folder lookup have not been exercised on a GPU or phone.
 - OpenGL ES 2.0 limitations in the full port: textures with a partial mip chain have no `GL_TEXTURE_MAX_LEVEL`
   (they may be incomplete and draw black), non-power-of-two textures need clamp wrapping and a non-mipmap filter,
   and translated shaders that address constant arrays with a computed index may not compile on strict ES 2.0
@@ -105,8 +108,8 @@ The macOS build (`tools/build-macos.sh`, `tools/make-macos-app.sh`) and the Andr
 - On macOS/Linux the `copy_check.c` desktop code outside macOS (no system dialog; Wine and `xdg-open` only) is
   unbuilt here.
 
-**What a fix needs:** build on a Mac (Xcode + Homebrew SDL2) and on a machine with Android Studio and a device,
-then fix what the compiler and device report.
+**What a fix needs:** build on a Mac (Xcode + Homebrew SDL2), and install the APK on an Android device (and build
+the full port there), then fix what the compiler and device report.
 
 ### 11. HD texture packs are not supported
 

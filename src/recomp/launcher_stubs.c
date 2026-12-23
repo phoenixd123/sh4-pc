@@ -3,7 +3,9 @@
  * names game functions (F_*) and the game's function and import tables (x86_*); without the generated code
  * those names are undefined. Android loads the port as a shared library and the linker wants every symbol
  * defined, so they get these empty definitions here. tools/build-windows.sh makes the same stand-ins at link
- * time. A launcher-only build does not run the recompiled game, so nothing calls them. */
+ * time. A launcher-only build does not run the recompiled game, so nothing calls them. The list holds the symbols
+ * the linker reported undefined when libmain.so was built without it: add a line here for each new F_* or x86_*
+ * symbol that a launcher-only link reports undefined. */
 #include <stdint.h>
 
 void F_00401570(void) {}
