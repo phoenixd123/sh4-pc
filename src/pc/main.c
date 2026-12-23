@@ -13,12 +13,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef _WIN32
-#include <windows.h>
-#include <direct.h>
 #ifndef PORT_NAME
 #define PORT_NAME "SH4-PC"
 #endif
+#ifdef _WIN32
+#include <windows.h>
+#include <direct.h>
 #define chdir _chdir
 #else
 #include <unistd.h>

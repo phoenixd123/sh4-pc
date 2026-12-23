@@ -6,12 +6,13 @@
 
 A native, statically recompiled port of the PC version of **Silent Hill 4: The Room** for **Windows**, with
 **macOS** and **Android** builds from the same tree (see [docs/BUILD-MACOS.md](docs/BUILD-MACOS.md) and
-[docs/BUILD-ANDROID.md](docs/BUILD-ANDROID.md); both are untested, see below). It is not an emulator: the game's x86 executable is translated to C ahead of time, and that C is compiled for the machine you
+[docs/BUILD-ANDROID.md](docs/BUILD-ANDROID.md); the macOS build is untested, and the Android APK in the release is
+the launcher only, see below). It is not an emulator: the game's x86 executable is translated to C ahead of time, and that C is compiled for the machine you
 build it on. The Windows API the game expects (Direct3D 8, DirectSound, DirectInput, kernel32, user32) is
 reimplemented on top of SDL2 and OpenGL.
 
-<p align=center><b><a href="https://github.com/phoenixd123/sh4-pc/releases/latest">Download the Windows launcher</a></b>
-(no build needed). It is the launcher only: the game's code is recompiled from your own
+<p align=center><b><a href="https://github.com/phoenixd123/sh4-pc/releases/latest">Download the Windows or Android launcher</a></b>
+(no build needed). Both are the launcher only: the game's code is recompiled from your own
 <code>SILENT HILL 4.exe</code>, so the full game is built from your copy, not downloaded — see
 <a href="docs/BUILD-WINDOWS.md">docs/BUILD-WINDOWS.md</a>.</p>
 
@@ -91,6 +92,13 @@ It accepts any PC copy with `SILENT HILL 4.exe` beside `data/`, remembers it, ed
 **Play starts that copy's own `SILENT HILL 4.exe`** and waits for it, because there is no recompiled code in it.
 A build made from your own copy runs the port instead, and needs the GOG 1.0 gog v5 executable. The zip also has
 `recomplauncher.json` at the top for RecompLauncher.
+
+The release also holds `sh4-pc-0.7.0-Android-arm64-v8a.apk` for arm64-v8a Android devices, built from the same
+tree with `tools/build-android.sh`. It is the launcher-only build too, signed with the Android debug key: **on
+Android, Play cannot start the game**, because the copy's own `SILENT HILL 4.exe` needs Wine and Android has no
+Wine. Playing on Android needs the recompiled port built from your own copy. The launcher uses touch (swipes and
+taps) and a gamepad also works; the game itself has no on-screen controls, so it needs a gamepad or a keyboard.
+The APK was compiled and its contents checked, but **it has not been installed or run on a device**.
 
 ### RecompLauncher
 
@@ -178,7 +186,8 @@ You need the game (step 1 above): the code generator reads `SILENT HILL 4.exe`. 
 - **Android**: [docs/BUILD-ANDROID.md](docs/BUILD-ANDROID.md) — `tools/build-android.sh` builds an APK from SDL2's
   `android-project` with the scaffold in `android/` (OpenGL ES 2.0, touch in the launcher, no in-game touch
   controls: a gamepad is needed). Options > Game folder lists the copies found on the device and takes a typed
-  path. **Not compiled, installed or run on a device.**
+  path. The launcher-only build compiles and its APK is in the v0.7.0 release, **but it has not been installed or
+  run on a device**; the full port has not been built for Android.
 
 ```sh
 python -m venv .venv && .venv/bin/pip install capstone      # the recompiler's disassembler

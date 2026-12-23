@@ -29,6 +29,17 @@
   storage folder (`recompdata`) and automatic detection of a game folder (app folder, shared storage). The
   Game folder row lists the copies found on the device and lets the player type a path, since Android has no
   desktop folder dialog; Reset settings asks inside the launcher. See [docs/BUILD-ANDROID.md](docs/BUILD-ANDROID.md).
+  The launcher-only build now compiles: `sh4-pc-0.7.0-Android-arm64-v8a.apk` in the 0.7.0 release is that build,
+  signed with the Android debug key. On Android it is the launcher only: Play cannot start the game (no Wine on
+  Android), so playing needs a build from your own copy.
+
+### Fixed
+
+- **The Android build compiles.** `PORT_NAME` is now defined on every platform, not only on Windows. The
+  launcher-only build gives the game's `F_*` and `x86_*` symbols empty definitions in `src/recomp/launcher_stubs.c`,
+  because Android's linker refuses a library with unresolved symbols. `tools/build-android.sh` writes the
+  repository path in the form Windows CMake reads when run from Git Bash or MSYS2, and pins the NDK version to
+  25.2.9519653 (`SH4_NDK_VERSION` changes it).
 
 ### Changed
 
@@ -43,15 +54,22 @@
   `dist/sh4-pc-0.7.0-Windows-x64.zip`.
 - `recomplauncher.json` parses as JSON.
 - Headless launcher check: opening Options and leaving writes the new keys and defaults (`volume=100`, `brightness=100`, `deadzone=15`, `language=English`) to `sh4.ini`.
+- The Android launcher-only build compiles and links on Windows with Git Bash (`bash tools/build-android.sh`, and
+  `--release`) using JDK 17, Android SDK platform 34, build-tools 34.0.0, CMake 3.22.1, NDK 25.2.9519653 and SDL2
+  2.30.9. The arm64-v8a APK was checked: `aapt2 dump badging` (package `org.phoenixd123.sh4pc`, version name
+  `0.7.0`, minSdk 19, targetSdk 34), `apksigner verify` (v1, v2 and v3, Android debug key), `zipalign -c 4`, and the
+  archive holds `classes.dex`, `lib/arm64-v8a/libmain.so` and `lib/arm64-v8a/libSDL2.so` with no unresolved `F_*`
+  symbols.
 
 ### Not tested
 
 - **The macOS build has not been compiled or run** (no macOS SDK or Mac here). The launcher is the part expected
   to work; the full port's OpenGL 2.1 compatibility context is likely not usable on macOS's core-profile OpenGL.
-- **The Android build has not been compiled, installed or run** (no Android SDK/NDK or device). The ES 2.0
-  renderer branches (including mipmap levels and NPOT textures, which ES 2.0 rejects where desktop GL accepts
-  them), touch input, the typed-path folder screen, external storage paths and automatic game folder detection
-  are unverified.
+- **The Android APK has not been installed or run on a device or emulator** (it was compiled and inspected only).
+  The ES 2.0 renderer branches (including mipmap levels and NPOT textures, which ES 2.0 rejects where desktop GL
+  accepts them) compile but have not run on a phone GPU; touch input, the typed-path folder screen, external
+  storage paths and automatic game folder detection are unverified. The APK is the launcher-only build, so it
+  cannot start the game on Android; the full port has not been built for Android.
 - Still no copy of Silent Hill 4 on this machine: the new settings' in-game effect (volume, brightness, deadzone,
   language, 1440p/4K) has not been seen against the running game.
 

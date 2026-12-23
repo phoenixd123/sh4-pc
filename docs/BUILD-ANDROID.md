@@ -9,7 +9,7 @@ What you need:
 
 | Step | Tools |
 | --- | --- |
-| Android SDK and NDK | Android Studio, or the command line tools with `platforms;android-34`, `build-tools;34.0.0`, `cmake;3.22.1` and `ndk;25.2.9519653` (or any recent NDK) |
+| Android SDK and NDK | Android Studio, or the command line tools with `platforms;android-34`, `build-tools;34.0.0`, `cmake;3.22.1` and `ndk;25.2.9519653` (the script pins this NDK version; set `SH4_NDK_VERSION` to build with another installed NDK) |
 | JDK | 17 (Android Studio bundles one) |
 | SDL2 source | SDL2 **2.30.9** source tree, from <https://github.com/libsdl-org/SDL/releases/tag/release-2.30.9> (set `SH4_SDL_SRC` to it, or put `SDL2-2.30.9` beside the repository or in `/tmp`) |
 | Game code (only for the full port) | Python 3 + Capstone and Ghidra, as in [docs/BUILD-WINDOWS.md](BUILD-WINDOWS.md) steps 1 to 3 |
@@ -24,8 +24,14 @@ SH4_ABI="arm64-v8a,armeabi-v7a" bash tools/build-android.sh
 
 The script copies SDL2's `android-project` to `build/android-project`, overlays `android/`, copies SDL2's source
 into `app/jni/SDL`, writes the `jni/CMakeLists.txt` that adds SDL2 and this repository, and runs Gradle. The APK is
-written to `dist/sh4-pc-<version>-Android-<abi>.apk`. A release APK is unsigned; sign it with your own keystore
-(`apksigner`) before installing it.
+written to `dist/sh4-pc-<version>-Android-<abi>.apk`. A release APK from the script is unsigned; sign it with your
+own keystore (`apksigner`) before installing it.
+
+On Windows, run the script from Git Bash or MSYS2. It writes the repository path in the form Windows CMake reads,
+and uses the JDK, SDK, CMake, Ninja and NDK that `JAVA_HOME` and `ANDROID_HOME` name. The release APK attached to
+the v0.7.0 release, `sh4-pc-0.7.0-Android-arm64-v8a.apk`, is the launcher-only build signed with the Android debug
+key (as the debug build is), so it installs directly. That key is the same on every Android SDK, so the APK is for
+sideloading, not for a store.
 
 ## Where the files go on the device
 
@@ -54,18 +60,23 @@ written to `dist/sh4-pc-<version>-Android-<abi>.apk`. A release APK is unsigned;
   the copy's own `SILENT HILL 4.exe`, which needs Wine, and Wine is not available on Android: **Play only runs
   the recompiled port**, so an APK made without `src/recomp/gen/` cannot start the game and says so in the log.
 
-## What is not verified
+## What is verified and what is not
 
-This was written on a Windows machine with no Android SDK, NDK or device, so **the Android build has not been
-compiled, installed or run**. In particular:
+The launcher-only Android build compiles on Windows (Git Bash, JDK 17, Android SDK with the tools above, NDK
+25.2.9519653, SDL2 2.30.9, Gradle 8.1.1, AGP 8.1.1) and produces an arm64-v8a APK: package
+`org.phoenixd123.sh4pc`, version name `0.7.0`, minSdk 19, targetSdk 34, holding `classes.dex`,
+`lib/arm64-v8a/libmain.so` and `lib/arm64-v8a/libSDL2.so`. The APK passed `aapt2 dump badging`, `apksigner verify`
+and `zipalign -c 4`, and its native libraries are AArch64 ELF files with every symbol resolved.
 
-- The GLES 2.0 shader headers and the renderer's ES branches have not been compiled against a real NDK.
-- The SDL2 template version (Gradle 8.1.1, AGP 8.1.1) and the NDK/CMake versions have not been exercised by this
-  script.
+**It has not been installed or run on a device or emulator.** In particular:
+
+- The GLES 2.0 shader headers and the renderer's ES branches compile, but they have not run on a phone GPU.
 - Touch input in the launcher, the Game folder list and typed-path screen, the external storage paths, storage
   permission behaviour and automatic game folder detection have not been tried on a device.
 - OpenGL ES 2.0 has no hardware DXT texture compression, so compressed textures are decoded on the CPU on Android;
   the resulting upload path has not been run on a phone GPU. ES 2.0 also rejects partial mip chains and limits
   non-power-of-two textures, which the renderer does not handle yet (see [BUGS.md](../BUGS.md)).
+- The full port has not been built for Android (there is no game copy on the build machine). The release APK is
+  the launcher-only build, so its Play button cannot start the game on Android.
 
 See [BUGS.md](../BUGS.md) for the state of the port in general.

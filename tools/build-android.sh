@@ -10,6 +10,10 @@
 # (set SH4_SDL_SRC, or put SDL2-2.30.9 beside the repository or in /tmp/SDL2-2.30.9). See docs/BUILD-ANDROID.md.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+# CMake runs as a Windows program under Gradle: write the repository path the way Windows CMake reads it when the
+# shell can (Git Bash, MSYS2), so the build also works from Windows and not only from Linux or macOS.
+ROOT_CMAKE=$ROOT
+if command -v cygpath >/dev/null 2>&1; then ROOT_CMAKE=$(cygpath -m "$ROOT"); fi
 VER=$(sed -n 's/^#define PORT_VERSION "\(.*\)"/\1/p' "$ROOT/src/pc/updater.h")
 [ -n "$VER" ] || { echo "PORT_VERSION not found in src/pc/updater.h" >&2; exit 1; }
 ABI=${SH4_ABI:-arm64-v8a}
@@ -53,13 +57,13 @@ cat > "$PROJ/app/jni/CMakeLists.txt" <<EOF
 cmake_minimum_required(VERSION 3.20)
 project(sh4pc_android C)
 add_subdirectory(SDL)
-add_subdirectory("$ROOT" sh4-build)
+add_subdirectory("$ROOT_CMAKE" sh4-build)
 EOF
 
 cd "$PROJ"
 TASK=assembleDebug
 [ "$MODE" = "release" ] && TASK=assembleRelease
-./gradlew "$TASK" -PversionName="$VER" -Psh4Abi="$ABI"
+./gradlew "$TASK" -PversionName="$VER" -Psh4Abi="$ABI" -Psh4NdkVersion="${SH4_NDK_VERSION:-25.2.9519653}"
 if [ "$MODE" = "release" ]; then
     APK="$PROJ/app/build/outputs/apk/release/app-release-unsigned.apk"
     [ -f "$APK" ] || APK="$PROJ/app/build/outputs/apk/release/app-release.apk"

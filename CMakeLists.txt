@@ -36,9 +36,11 @@ set_source_files_properties(src/pc/launcher.c PROPERTIES COMPILE_DEFINITIONS
 
 if(NOT GEN)
   # No game code: this is the launcher-only build, which is what the release zip is. Play then offers to start the
-  # copy's own SILENT HILL 4.exe.
+  # copy's own SILENT HILL 4.exe. The runtime still names the game's functions and tables (F_* and x86_*), so empty
+  # stand-ins give those names a definition: Android's linker refuses a library with undefined symbols.
   message(STATUS "src/recomp/gen is empty: building the launcher only (run tools/regen.sh for the port itself)")
   target_compile_definitions(${SH4_TARGET} PRIVATE PORT_LAUNCHER_ONLY)
+  target_sources(${SH4_TARGET} PRIVATE src/recomp/launcher_stubs.c)
 endif()
 
 if(ANDROID)
