@@ -78,6 +78,10 @@ static void catf(char **s, const char *fmt, ...) {
 #ifdef __vita__
 #define GLSL_PRE_VS ""
 #define GLSL_PRE_FS "precision mediump float;\n"
+#elif defined(__ANDROID__)
+/* OpenGL ES 2.0: GLSL ES 1.00 and an explicit float precision. */
+#define GLSL_PRE_VS "#version 100\nprecision highp float;\n"
+#define GLSL_PRE_FS "#version 100\nprecision mediump float;\n"
 #else
 #define GLSL_PRE_VS "#version 120\n"
 #define GLSL_PRE_FS "#version 120\n"
@@ -715,7 +719,14 @@ static void apply_states(Device *d) {
         glEnable(GL_BLEND);
         glBlendFunc(blend_of(rs[19], 1), blend_of(rs[20], 0));
         static const GLenum eq[] = {GL_FUNC_ADD, GL_FUNC_ADD, GL_FUNC_SUBTRACT, GL_FUNC_REVERSE_SUBTRACT, GL_MIN, GL_MAX};
-        glBlendEquation(rs[171] < 6 ? eq[rs[171]] : GL_FUNC_ADD);
+        uint32_t e = rs[171];
+#ifdef __ANDROID__
+        /* GL_MIN and GL_MAX blending are an OpenGL ES 2.0 extension (EXT_blend_minmax). */
+        static int blend_minmax = -1;
+        if (blend_minmax < 0) blend_minmax = SDL_GL_ExtensionSupported("GL_EXT_blend_minmax") ? 1 : 0;
+        if (!blend_minmax && (e == 4 || e == 5)) e = 0;
+#endif
+        glBlendEquation(e < 6 ? eq[e] : GL_FUNC_ADD);
     } else glDisable(GL_BLEND);
     // Y-flipped rendering: vertex order is reversed, the D3D front face (clockwise) becomes CCW.
     if (rs[22] == 1) glDisable(GL_CULL_FACE);
@@ -1492,7 +1503,7 @@ void surf_copy_rects(Surface *src, uint32_t rects, uint32_t n, Surface *dst, uin
 }
 
 // ---------- init / present ----------
-#ifndef __vita__
+#if !defined(__vita__) && !defined(__ANDROID__)
 #define GL_X(type, name) type p_##name;
 GL_FUNCS(GL_X)
 #undef GL_X
@@ -1700,13 +1711,21 @@ void gfx_present(Device *d) {
         ge[k] = m > 0.001f && m < 0.999f ? logf(m) / logf(128.0f / 255.0f) : 1.0f;
         if (fabsf(go[k]) > 0.004f || fabsf(gs[k] - 1.0f) > 0.004f || fabsf(ge[k] - 1.0f) > 0.01f) gid = 0;
     }
+    /* Brightness multiplier from Options: scales the gamma blit, or the filter pass's final colour. */
+    int bright_pct = plat_brightness();
+    if (bright_pct < 10) bright_pct = 10;
+    float bright = (float)bright_pct / 100.0f;
+    if (bright_pct != 100) {
+        for (int k = 0; k < 3; k++) { go[k] *= bright; gs[k] *= bright; }
+        gid = 0;
+    }
     GLuint srctex = color_tex(display, &level);
     if (plat_filter_mode() || plat_grade() || plat_fxaa() || plat_sharp()) {
         /* The effect pass draws over the same letterboxed viewport; the plain and gamma blits are what it
          * replaces. Filter 0 is a pass-through that still carries the enhanced-graphics stages. */
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         filter_draw(srctex, plat_filter_mode(), (float)SDL_GetTicks64() / 1000.0f, plat_grade(), plat_fxaa(),
-                    plat_sharp());
+                    plat_sharp(), bright);
         enabled_attrs = 1;
     } else {
         use_prog(gid ? g_blit_prog : g_gamma_prog);

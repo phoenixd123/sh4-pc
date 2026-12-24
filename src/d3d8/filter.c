@@ -8,12 +8,21 @@
 #include "filter.h"
 #include "../rt/rt.h"
 
+/* Desktop GL uses GLSL 1.20; Android has OpenGL ES 2.0, which needs the ES version header and a float precision. */
+#ifdef __ANDROID__
+#define FILTER_PRE_VS "#version 100\nprecision highp float;\n"
+#define FILTER_PRE_FS "#version 100\nprecision mediump float;\n"
+#else
+#define FILTER_PRE_VS "#version 120\n"
+#define FILTER_PRE_FS "#version 120\n"
+#endif
+
 static GLuint prog;
-static GLint u_src = -1, u_mode = -1, u_time = -1, u_size = -1, u_grade = -1, u_fxaa = -1, u_sharp = -1;
+static GLint u_src = -1, u_mode = -1, u_time = -1, u_size = -1, u_grade = -1, u_fxaa = -1, u_sharp = -1, u_bright = -1;
 static int state;  /* 0 = not tried, 1 = ready, -1 = failed */
 
 static const char *vs_src =
-    "#version 120\n"
+    FILTER_PRE_VS
     "attribute vec4 aPos;\n"
     "varying vec2 vUv;\n"
     "void main() {\n"
@@ -22,13 +31,14 @@ static const char *vs_src =
     "}\n";
 
 static const char *fs_src =
-    "#version 120\n"
+    FILTER_PRE_FS
     "varying vec2 vUv;\n"
     "uniform sampler2D src;\n"
     "uniform int mode;\n"
     "uniform int grade;\n"
     "uniform int fxaa;\n"
     "uniform int sharp;\n"
+    "uniform float bright;\n"
     "uniform float seconds;\n"
     "uniform vec4 size;\n"
     "float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n"
@@ -77,7 +87,7 @@ static const char *fs_src =
     "        c *= scan * (1.0 - 0.30 * dot(d, d));\n"
     "        c *= 0.96 + 0.04 * sin(vUv.y * 9.0 - seconds * 3.0);\n"
     "    }\n"
-    "    gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);\n"
+    "    gl_FragColor = vec4(clamp(c * bright, 0.0, 1.0), 1.0);\n"
     "}\n";
 
 static GLuint compile(GLenum type, const char *src, const char *what) {
@@ -124,12 +134,13 @@ int filter_init(void) {
     u_grade = glGetUniformLocation(prog, "grade");
     u_fxaa = glGetUniformLocation(prog, "fxaa");
     u_sharp = glGetUniformLocation(prog, "sharp");
+    u_bright = glGetUniformLocation(prog, "bright");
     state = 1;
     rt_log("filter: ready");
     return 1;
 }
 
-void filter_draw(GLuint src, int mode, float seconds, int grade, int fxaa, int sharp) {
+void filter_draw(GLuint src, int mode, float seconds, int grade, int fxaa, int sharp, float bright) {
     if (!filter_init() || !src) return;
     if (mode < 0) mode = 0;
     GLint vp[4];
@@ -148,6 +159,7 @@ void filter_draw(GLuint src, int mode, float seconds, int grade, int fxaa, int s
     glUniform1i(u_grade, grade);
     glUniform1i(u_fxaa, fxaa != 0);
     glUniform1i(u_sharp, sharp != 0);
+    glUniform1f(u_bright, bright);
     glUniform1f(u_time, seconds);
     glUniform4f(u_size, (float)vp[2], (float)vp[3], 0.0f, 0.0f);
     static const float quad[] = {-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1};

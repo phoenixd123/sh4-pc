@@ -1,8 +1,35 @@
-// OpenGL common to PC / Vita. On PC, GL >= 1.2 functions are loaded through SDL.
+// OpenGL common to PC / Vita / Android. On PC, GL >= 1.2 functions are loaded through SDL.
 #pragma once
 #ifdef __vita__
 #include <vitaGL.h>
 #include "qgl.h"
+static inline void gl_load(void) {}
+#elif defined(__ANDROID__)
+// Android has OpenGL ES 2.0 only, so the renderer uses GLSL ES 1.00 and the ES replacements of the few
+// desktop-only calls. The functions come from libGLESv2 directly (no SDL_GL_GetProcAddress table).
+#include <SDL.h>
+#include <SDL_opengles2.h>
+#ifndef GL_DEPTH24_STENCIL8
+#define GL_DEPTH24_STENCIL8 0x88F0
+#endif
+#ifndef GL_MIN
+#define GL_MIN 0x8007
+#endif
+#ifndef GL_MAX
+#define GL_MAX 0x8008
+#endif
+#ifndef GL_TEXTURE_MAX_ANISOTROPY
+#define GL_TEXTURE_MAX_ANISOTROPY 0x84FE
+#endif
+#ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY
+#define GL_MAX_TEXTURE_MAX_ANISOTROPY 0x84FF
+#endif
+#ifndef GL_MIRRORED_REPEAT
+#define GL_MIRRORED_REPEAT 0x8370
+#endif
+#define glClearDepth glClearDepthf
+#define glDepthRange glDepthRangef
+#define glDrawRangeElements(mode, start, end, count, type, ind) glDrawElements((mode), (count), (type), (ind))
 static inline void gl_load(void) {}
 #else
 #include <SDL.h>

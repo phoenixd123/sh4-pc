@@ -2,6 +2,7 @@
 // position notifications (Win32 events), simple 3D sound (attenuation + panning).
 #include "d3d8/d3d8.h"
 #include "win32/win32.h"
+#include "plat.h"
 #include <SDL.h>
 #include <stdlib.h>
 #include <time.h>
@@ -119,8 +120,13 @@ static void mix(void *ud, Uint8 *stream, int len) {
     extern void movie_audio_mix(float *acc, int n);
     movie_audio_mix(acc, n);
     int16_t *out = (int16_t *)stream;
+    /* Master volume from Options (0..100): the final mix, sound effects and movie audio alike. */
+    int vol = plat_volume();
+    if (vol < 0) vol = 0;
+    if (vol > 100) vol = 100;
+    float gain = (float)vol / 100.0f;
     for (int i = 0; i < n * 2; i++) {
-        float v = acc[i] * 32767.f;
+        float v = acc[i] * gain * 32767.f;
         out[i] = (int16_t)(v > 32767.f ? 32767 : v < -32768.f ? -32768 : v);
         int a = out[i] < 0 ? -out[i] : out[i]; if (a > pk) pk = a;
     }
@@ -131,7 +137,16 @@ static void mix(void *ud, Uint8 *stream, int len) {
         if (!init) { init = 1; if (getenv("SH4_WAV")) wav = fopen(getenv("SH4_WAV"), "wb"); }
         if (wav) {
             static int first = 1;
-            if (first) { first = 0; struct timespec ts; timespec_get(&ts, TIME_UTC); rt_log("[wav] start epoch_ms=%lld\n", (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000); }
+            if (first) {
+                first = 0;
+#ifdef __ANDROID__
+                rt_log("[wav] start epoch_ms=%lld\n", (long long)time(NULL) * 1000);
+#else
+                struct timespec ts;
+                timespec_get(&ts, TIME_UTC);
+                rt_log("[wav] start epoch_ms=%lld\n", (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
+#endif
+            }
             fwrite(stream, 1, (size_t)len, wav); fflush(wav);
         }
     }

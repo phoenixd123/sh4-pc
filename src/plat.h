@@ -14,4 +14,7 @@ int plat_aniso(void);         /* anisotropic filtering, 1 = off */
 int plat_grade(void);         /* 0 off, 1 cinematic, 2 vivid */
 int plat_fxaa(void);          /* 0 or 1 */
 int plat_sharp(void);         /* 0 or 1 */
+int plat_volume(void);        /* master volume, 0..100 */
+int plat_brightness(void);    /* picture brightness, percent (100 = unchanged) */
+int plat_deadzone(void);      /* gamepad stick deadzone, 0..10000 */
 SDL_Window *plat_sdl_window(void);

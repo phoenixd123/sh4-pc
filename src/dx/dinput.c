@@ -4,6 +4,7 @@
 #include <SDL.h>
 #include <stdlib.h>
 #include "audit.h"
+#include "plat.h"
 #include "pad_mapping.h"
 #include "pad_context.h"
 #include "pad_sample.h"
@@ -129,8 +130,11 @@ M(dev, Unacquire) { STDRET(1, HR_OK); }
 static int32_t axis(DIDev *d, int a, Sint16 v) {
     int32_t lo = d->rmin[a], hi = d->rmax[a];
     float f = v < 0 ? v / 32768.f : v / 32767.f;
-    // Dead zone of at least 15%: Vita stick noise would otherwise count as an action (no attract-mode movie at the title).
-    if (fabsf(f) * 10000.f < (float)(d->dead > 1500 ? d->dead : 1500)) f = 0;
+    // Dead zone: the Options value (default 15%), and never below 15% unless the Options value is lower. Vita
+    // stick noise would otherwise count as an action (no attract-mode movie at the title).
+    int dz = plat_deadzone();
+    if (dz < 0) dz = 0;
+    if (fabsf(f) * 10000.f < (float)(d->dead > dz ? d->dead : dz)) f = 0;
     return lo + (int32_t)((f + 1.f) * 0.5f * (float)(hi - lo) + 0.5f);
 }
 // Legacy per-axis response: 10% threshold, curve and scale; axis() adds its own

@@ -29,7 +29,11 @@
         "aniso": "8",
         "grade": "1",
         "fxaa": "1",
-        "sharp": "1"
+        "sharp": "1",
+        "volume": "100",
+        "brightness": "100",
+        "deadzone": "15",
+        "language": "English"
       }
     }
   ],
@@ -42,7 +46,9 @@
   "saves": ["{data}/save"],
   "actions": [
     { "id": "saves", "label": "Open Saves Folder", "help": "Your save files.", "open": "saves" },
-    { "id": "mods", "label": "Open Mods Folder", "help": "Mods installed in the game.", "open": "mods" }
+    { "id": "mods", "label": "Open Mods Folder", "help": "Mods installed in the game.", "open": "mods" },
+    { "id": "screenshots", "label": "Open Screenshots Folder", "help": "F12 screenshots taken in game.", "open": "screenshots" },
+    { "id": "logs", "label": "Open Logs Folder", "help": "sh4log.txt and the previous launches' logs.", "open": "logs" }
   ],
   "exit_codes": {
     "2": "It couldn't open your Silent Hill 4 folder. Pick the folder that holds SILENT HILL 4.exe beside data/ again on the game's page."
@@ -60,6 +66,8 @@
         { "label": "720p", "set": { "resolution": "1280x720" } },
         { "label": "1080p", "set": { "resolution": "1920x1080" } },
         { "label": "1366 x 768", "set": { "resolution": "1366x768" } },
+        { "label": "1440p", "set": { "resolution": "2560x1440" } },
+        { "label": "4K", "set": { "resolution": "3840x2160" } },
         { "label": "1024 x 768 (4:3)", "set": { "resolution": "1024x768" } },
         { "label": "640 x 480 (4:3)", "set": { "resolution": "640x480" } }
       ],
@@ -139,6 +147,58 @@
         { "label": "On", "set": { "sharp": "1" } }
       ],
       "defaults": { "sharp": "1" }
+    },
+    {
+      "id": "volume",
+      "label": "Master volume",
+      "help": "The final mix: sound effects, music and movie audio.",
+      "choices": [
+        { "label": "100%", "set": { "volume": "100" } },
+        { "label": "75%", "set": { "volume": "75" } },
+        { "label": "50%", "set": { "volume": "50" } },
+        { "label": "25%", "set": { "volume": "25" } },
+        { "label": "Off", "set": { "volume": "0" } }
+      ],
+      "defaults": { "volume": "100" }
+    },
+    {
+      "id": "brightness",
+      "label": "Brightness",
+      "help": "Scales the finished picture above or below its normal brightness.",
+      "choices": [
+        { "label": "80%", "set": { "brightness": "80" } },
+        { "label": "90%", "set": { "brightness": "90" } },
+        { "label": "100%", "set": { "brightness": "100" } },
+        { "label": "110%", "set": { "brightness": "110" } },
+        { "label": "120%", "set": { "brightness": "120" } }
+      ],
+      "defaults": { "brightness": "100" }
+    },
+    {
+      "id": "deadzone",
+      "label": "Stick deadzone",
+      "help": "How far a stick has to move before it counts, so a worn stick does not drift.",
+      "choices": [
+        { "label": "5%", "set": { "deadzone": "5" } },
+        { "label": "10%", "set": { "deadzone": "10" } },
+        { "label": "15%", "set": { "deadzone": "15" } },
+        { "label": "20%", "set": { "deadzone": "20" } },
+        { "label": "25%", "set": { "deadzone": "25" } }
+      ],
+      "defaults": { "deadzone": "15" }
+    },
+    {
+      "id": "language",
+      "label": "Language",
+      "help": "The default language for a new game profile. An existing profile keeps the language saved in the game's options.",
+      "choices": [
+        { "label": "English", "set": { "language": "English" } },
+        { "label": "French", "set": { "language": "French" } },
+        { "label": "German", "set": { "language": "German" } },
+        { "label": "Italian", "set": { "language": "Italian" } },
+        { "label": "Spanish", "set": { "language": "Spanish" } }
+      ],
+      "defaults": { "language": "English" }
     }
   ]
 }

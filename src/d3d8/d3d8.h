@@ -1,7 +1,7 @@
 // Direct3D 8 emulated on OpenGL: guest COM objects, device state, resources.
 #pragma once
 #include "rt.h"
-#include <SDL2/SDL_timer.h>
+#include <SDL_timer.h>
 #include "gl.h"
 
 // ---------- Guest COM: object = {guest vtable, host index} ----------

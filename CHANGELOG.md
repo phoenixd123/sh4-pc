@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.7.0 — more settings, macOS and Android builds
+
+### Added
+
+- **Settings people asked for**, in the launcher's Options screen (which now scrolls), in `sh4.ini` and in
+  `recomplauncher.json`:
+  - **Master volume** (`volume=`, 0-100, default 100), applied to the final audio mix, movie audio included.
+  - **Brightness** (`brightness=`, percent, default 100, range 50-150; Options offers 80/90/100/110/120),
+    applied in the gamma blit or the filter pass.
+  - **Stick deadzone** (`deadzone=`, percent, default 15, Options offers 5/10/15/20/25).
+  - **Language** (`language=`, default English; French, German, Italian, Spanish), passed to the runtime as
+    `SH4_LANG` for a new game profile.
+  - **Resolution** choices for 2560x1440 (1440p) and 3840x2160 (4K).
+  - **Colour grade** (off/cinematic/vivid), **edge smoothing** and **sharpening** are now separate rows instead of
+    one "Enhanced graphics" switch.
+  - **Open saves folder** and **Reset settings** (keeps the game folder and Nexus key) rows.
+  - `recomplauncher.json` lists the new settings, defaults and the Screenshots and Logs folder buttons.
+- **macOS build**: `tools/build-macos.sh` and `tools/make-macos-app.sh` build `sh4-pc.app` with Homebrew's SDL2
+  (SDL2 and sdl2-compat's SDL3 dylibs bundled, ad-hoc signed, zipped as `dist/sh4-pc-<version>-macOS-<arch>.zip`).
+  The launcher uses `osascript` dialogs, `open` for folders, and Wine for the copy's own executable (with a POSIX
+  symlink for `save/` to `{data}/save`). The port's settings live in `~/Library/Application Support/sh4-pc/` until
+  a game folder is chosen. See [docs/BUILD-MACOS.md](docs/BUILD-MACOS.md).
+- **Android build**: `tools/build-android.sh` plus the `android/` scaffold (activity, manifest, Gradle, package
+  `org.phoenixd123.sh4pc`) built on SDL2 2.30.9's `android-project`; the port is `libmain.so`. OpenGL ES 2.0
+  shader headers and renderer branches, software DXT textures on Android, launcher drawn with `SDL_Renderer` and
+  controlled by touch swipes/taps, the Android back button, fullscreen window, port files in the app's external
+  storage folder (`recompdata`) and automatic detection of a game folder (app folder, shared storage). The
+  Game folder row lists the copies found on the device and lets the player type a path, since Android has no
+  desktop folder dialog; Reset settings asks inside the launcher. See [docs/BUILD-ANDROID.md](docs/BUILD-ANDROID.md).
+
+### Changed
+
+- `<SDL2/SDL_*.h>` includes changed to `<SDL_*.h>` so building against any SDL2 package works.
+- `CMakeLists.txt` uses the current source directory for assets, so the repository can be added as a
+  subdirectory of SDL2's Android CMake project.
+- `say()` shows a native message box on macOS too (log only on Android or with `SH4_HEADLESS`).
+
+### Tested
+
+- The Windows launcher-only build compiles and links, and `tools/package-windows.sh` writes
+  `dist/sh4-pc-0.7.0-Windows-x64.zip`.
+- `recomplauncher.json` parses as JSON.
+- Headless launcher check: opening Options and leaving writes the new keys and defaults (`volume=100`, `brightness=100`, `deadzone=15`, `language=English`) to `sh4.ini`.
+
+### Not tested
+
+- **The macOS build has not been compiled or run** (no macOS SDK or Mac here). The launcher is the part expected
+  to work; the full port's OpenGL 2.1 compatibility context is likely not usable on macOS's core-profile OpenGL.
+- **The Android build has not been compiled, installed or run** (no Android SDK/NDK or device). The ES 2.0
+  renderer branches (including mipmap levels and NPOT textures, which ES 2.0 rejects where desktop GL accepts
+  them), touch input, the typed-path folder screen, external storage paths and automatic game folder detection
+  are unverified.
+- Still no copy of Silent Hill 4 on this machine: the new settings' in-game effect (volume, brightness, deadzone,
+  language, 1440p/4K) has not been seen against the running game.
+
 ## 0.6.0 — saves backed up under RecompLauncher
 
 ### Added

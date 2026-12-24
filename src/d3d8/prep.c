@@ -3,8 +3,8 @@
 // waits), 2 thread (dedicated thread, core 2 on Vita).
 #include "prep.h"
 #include "audit.h"
-#include <SDL2/SDL_thread.h>
-#include <SDL2/SDL_mutex.h>
+#include <SDL_thread.h>
+#include <SDL_mutex.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>

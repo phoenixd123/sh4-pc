@@ -7,11 +7,13 @@ Silent Hill 4: The Room (GOG, "1.0 gog v5"), so no ready-made binary can
 contain it.
 
 What works in this build
-- the warning screen, the menu, Options (resolution, fullscreen, vsync, CRT or
-  VHS filter, anisotropic filtering, enhanced graphics, game folder, a game
-  file or disc, check this copy, import a .zip download, install a mod, check
-  for updates - or "RecompLauncher keeps this up to date" when RecompLauncher
-  starts it) and the credits roll
+- the warning screen, the menu, Options (a scrolling list: resolution up to
+  4K, fullscreen, V-Sync, CRT or VHS filter, anisotropic filtering, colour
+  grade, edge smoothing, sharpening, master volume, brightness, stick deadzone,
+  language, game folder, a game file or disc, check this copy, import a .zip
+  download, install a mod, check for updates - or "RecompLauncher keeps this
+  up to date" when RecompLauncher starts it - open saves folder, reset
+  settings) and the credits roll
 - what you hand it: a game folder with SILENT HILL 4.exe beside data/ (any PC
   copy; a port build made from your own copy additionally checks the
   executable's SHA-256 and needs GOG 1.0 gog v5), a PlayStation 2 disc image
@@ -32,6 +34,13 @@ Filters, anisotropic filtering and the enhanced-graphics stages have not been
 run against the game here (there is no copy of it on the machine that built
 this). They are not claimed to work beyond what compiling proves. The camera
 presets from 0.3.0 were removed: First person only zoomed the picture.
+
+Platforms
+- Windows is the tested build. macOS and Android builds are made from the
+  same source (docs/BUILD-MACOS.md, docs/BUILD-ANDROID.md) but have not been
+  compiled or run by the person who wrote them. On Android the port uses
+  OpenGL ES 2.0; the launcher works by touch, the game needs a gamepad and a
+  port build (not this launcher-only zip).
 
 What does not work in this build
 - Play as the port. The game's own code is the recompiled part, which is

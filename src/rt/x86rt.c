@@ -4,9 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 #include "log_rotate.h"
-#include <SDL2/SDL_mutex.h>
-#include <SDL2/SDL_thread.h>
-#include <SDL2/SDL_timer.h>
+#include <SDL_mutex.h>
+#include <SDL_thread.h>
+#include <SDL_timer.h>
 
 uint8_t *g_mem;
 uint32_t g_mem_size;

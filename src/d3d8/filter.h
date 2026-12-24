@@ -5,5 +5,5 @@
 #include "gl.h"
 
 int filter_init(void);  /* 1 when the shader is ready; a failure leaves the plain blit in place */
-/* mode: 0 off, 1 CRT, 2 VHS. grade: 0 off, 1 cinematic, 2 vivid. fxaa/sharp: 0 or 1. */
-void filter_draw(GLuint src, int mode, float seconds, int grade, int fxaa, int sharp);
+/* mode: 0 off, 1 CRT, 2 VHS. grade: 0 off, 1 cinematic, 2 vivid. fxaa/sharp: 0 or 1. bright: 1.0 = unchanged. */
+void filter_draw(GLuint src, int mode, float seconds, int grade, int fxaa, int sharp, float bright);

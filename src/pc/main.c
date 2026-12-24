@@ -7,6 +7,9 @@
 #include "copy_check.h"
 #include "../mods/mods.h"
 #include <SDL.h>
+#ifdef __ANDROID__
+#include <SDL_system.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,6 +39,9 @@ int plat_aniso(void) { return g_settings.aniso; }
 int plat_grade(void) { return g_settings.grade; }
 int plat_fxaa(void) { return g_settings.fxaa; }
 int plat_sharp(void) { return g_settings.sharp; }
+int plat_volume(void) { return g_settings.volume; }
+int plat_brightness(void) { return g_settings.brightness; }
+int plat_deadzone(void) { return g_settings.deadzone * 100; }
 int plat_width(void) { int w = 0, h = 0; plat_drawable_size(&w, &h); return w; }
 int plat_height(void) { int w = 0, h = 0; plat_drawable_size(&w, &h); return h; }
 void plat_show_window(void) { if (g_win) SDL_ShowWindow(g_win); }
@@ -68,9 +74,16 @@ int plat_pump_events(void) {
 
 void plat_gl_init(void) {
     if (g_gl) return;  /* the launcher ran on the CPU: one context, made here */
+#ifdef __ANDROID__
+    /* Android only has OpenGL ES 2.0. */
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     g_gl = SDL_GL_CreateContext(g_win);
@@ -100,12 +113,17 @@ static int load_and_run(const char *dir) {
     snprintf(g_game_dir, sizeof g_game_dir, "%s", dir);
     if (chdir(g_game_dir)) rt_fatal("cannot enter %s", g_game_dir);
     sh4_settings_load();  /* filter, aniso, resolution: also with SH4_SKIP_LAUNCHER */
+    /* The language applies to a new game profile: the runtime reads SH4_LANG for its default. */
+    if (g_settings.language[0]) SDL_setenv("SH4_LANG", g_settings.language, 1);
 
     int w = 1280, h = 720;
     sscanf(g_settings.resolution, "%dx%d", &w, &h);
     g_fullscreen = g_settings.fullscreen;
     Uint32 flags = SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN |
                    (g_fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : SDL_WINDOW_RESIZABLE);
+#ifdef __ANDROID__
+    flags |= SDL_WINDOW_FULLSCREEN;  /* phones have no windowed mode */
+#endif
     char title[128];
     snprintf(title, sizeof title, "Silent Hill 4: The Room (%s)", PORT_NAME);
     g_win = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags);
@@ -183,6 +201,21 @@ int main(int argc, char **argv) {
     }
     if (!given || !*given) given = getenv("SH4_DIR");
     if (!data || !*data) data = getenv("RECOMPLAUNCHER_DATA");
+#ifdef __ANDROID__
+    /* Android has no writable folder beside the executable: the port's files go to the app's external storage
+     * folder, and a copy of the game found there or in the shared storage is used without picking it. */
+    {
+        const char *ext = SDL_AndroidGetExternalStoragePath();
+        if (ext && *ext && (!data || !*data)) {
+            snprintf(g_data_dir, sizeof g_data_dir, "%s/recompdata", ext);
+            make_dirs(g_data_dir);
+        }
+        if (!given || !*given) {
+            static char found[8][512];
+            if (sh4_find_game_dirs(found, 8) > 0) given = found[0];
+        }
+    }
+#endif
     if (data && *data) {
         size_t k = strlen(data);
         while (k > 1 && (data[k - 1] == '/' || data[k - 1] == '\\')) k--;

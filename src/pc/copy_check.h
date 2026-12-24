@@ -19,7 +19,8 @@ int sh4_check_copy(const char *path, char *dir, size_t dn, char *msg, size_t mn)
 /* The SHA-256 of a file, lowercase hex, or an empty string. */
 void sh4_sha256_file(const char *path, char hex[65]);
 
-/* Starts the copy's own SILENT HILL 4.exe in `dir`, detached. 1 when it started. */
+/* Starts the copy's own SILENT HILL 4.exe in `dir`, detached. 1 when it started. On macOS and Linux this uses
+ * Wine when it is installed. */
 int sh4_start_original(const char *dir);
 
 /* Starts the copy's own SILENT HILL 4.exe in `dir` and waits for it to close, returning its exit code, or -1
@@ -34,6 +35,15 @@ int sh4_import_zip(const char *zip, char *dir, size_t dn, char *msg, size_t mn);
  * 0 when PCSX2 could not be found (the caller already has a message saying what the disc is). */
 int sh4_open_ps2(const char *path);
 int sh4_pcsx2_found(void);
+
+/* Opens a folder in the desktop's file manager (Explorer, Finder, xdg-open). 1 when it started. */
+int sh4_open_folder(const char *path);
+
+#ifdef __ANDROID__
+/* Android: folders that look like a game copy under the app's external folder and the shared storage, up to `max`
+ * (newest scan first). Returns how many were written. */
+int sh4_find_game_dirs(char dirs[][512], int max);
+#endif
 
 /* The dialog boxes the launcher's rows use: a folder, a game file or disc, a game download, a mod archive. */
 int sh4_pick_folder(const char *start, char *out, size_t n);

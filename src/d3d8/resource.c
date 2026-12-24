@@ -294,7 +294,7 @@ GLuint tex_gl(Texture *t) {
         rt_log("[rt] tex_gl %ux%u lv=%u usage=%u fmt=%u\n", t->w, t->h, t->levels, t->usage, t->fmt);
         glGenTextures(1, &t->gl);
         glBindTexture(GL_TEXTURE_2D, t->gl);
-#ifndef __vita__
+#if !defined(__vita__) && !defined(__ANDROID__)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, (GLint)t->levels - 1);
 #ifdef SH4_PC_VITA_TEX
         unsigned limit = getenv("SH4_TEXMAX") ? (unsigned)atoi(getenv("SH4_TEXMAX")) : 256;
@@ -367,6 +367,9 @@ void tex_upload(Texture *t, int l) {
     // Private PC oracle: retain Vita mip/storage choices while optionally
     // asking desktop GL to sample the original compressed blocks.
     if (hw_dxt < 0) hw_dxt = getenv("SH4_HWDXT") != NULL;
+#elif defined(__ANDROID__)
+    // Android is OpenGL ES 2.0 (no DXT): always decode compressed textures on the CPU.
+    if (hw_dxt < 0) hw_dxt = 0;
 #else
     if (hw_dxt < 0) hw_dxt = getenv("SH4_SWDXT") == NULL;
 #endif

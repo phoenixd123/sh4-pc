@@ -11,9 +11,16 @@ typedef struct {
     int grade;            /* 0 off, 1 cinematic, 2 vivid */
     int fxaa;             /* enhanced graphics: edge smoothing */
     int sharp;            /* enhanced graphics: sharpening */
+    int volume;           /* master volume, 0..100 */
+    int brightness;       /* picture brightness, 50..150 percent (100 = unchanged) */
+    int deadzone;         /* gamepad stick deadzone, percent (0..40) */
+    char language[16];    /* English, French, German, Italian or Spanish; empty = the game's own */
 } Sh4Settings;
 
 extern Sh4Settings g_settings;
+
+/* Restores the defaults in g_settings; the game folder and the Nexus key are kept. */
+void sh4_settings_defaults(void);
 
 void sh4_settings_load(void);  /* sh4.ini beside the executable */
 void sh4_settings_save(void);

@@ -18,8 +18,18 @@
 #include <winioctl.h>
 #include <commdlg.h>
 #include <shlobj.h>
+#include <shellapi.h>
 #include <wchar.h>
 #include <SDL.h>
+#else
+#include <SDL.h>
+#include <unistd.h>
+#ifdef __ANDROID__
+#include <SDL_system.h>
+#else
+#include <sys/wait.h>
+#include <errno.h>
+#endif
 #endif
 
 /* The release the recompilation is written against (sh4vita pins the same one). */
@@ -624,11 +634,440 @@ int sh4_open_ps2(const char *path) {
     rt_log("launcher: opened the PlayStation 2 disc in %s", exe);
     return 1;
 }
-#else
+
+int sh4_open_folder(const char *path) {
+    wchar_t wp[900];
+    if (!path || !*path) return 0;
+    if (!MultiByteToWideChar(CP_ACP, 0, path, -1, wp, (int)(sizeof wp / sizeof *wp))) return 0;
+    return (INT_PTR)ShellExecuteW(NULL, L"open", wp, NULL, NULL, SW_SHOWNORMAL) > 32;
+}
+#elif defined(__ANDROID__)
+/* ---- Android: the game folders on the device. There is no desktop shell here: no file dialogs, Wine or PCSX2. ------- */
+
+static int android_name_is_game(const char *s) {
+    char low[256];
+    size_t n = strlen(s);
+    if (n >= sizeof low) n = sizeof low - 1;
+    for (size_t i = 0; i < n; i++) low[i] = s[i] >= 'A' && s[i] <= 'Z' ? (char)(s[i] + 32) : s[i];
+    low[n] = 0;
+    return strstr(low, "silent") || strstr(low, "sh4") || strstr(low, "hill") ? 1 : 0;
+}
+
+static void android_add_dir(char dirs[][512], int *n, int max, const char *path) {
+    struct stat a, b;
+    for (int i = 0; i < *n; i++) {
+        if (!strcmp(dirs[i], path)) return;
+        if (stat(dirs[i], &a) == 0 && stat(path, &b) == 0 && a.st_ino && a.st_dev == b.st_dev && a.st_ino == b.st_ino)
+            return;  /* /sdcard and /storage/emulated/0 name the same folder */
+    }
+    if (*n >= max) return;
+    snprintf(dirs[*n], 512, "%s", path);
+    (*n)++;
+}
+
+/* A copy directly in root, inside a child whose name looks like the game (a wrapper folder allowed), or inside
+ * Download/Downloads. The rest of shared storage is not walked: that would take too long on a phone. */
+static void android_scan_root(const char *root, char dirs[][512], int *n, int max) {
+    char p[700], found[700];
+    if (*n >= max || !is_dir(root)) return;
+    if (game_here(root)) {
+        android_add_dir(dirs, n, max, root);
+        return;
+    }
+    DIR *d = opendir(root);
+    if (!d) return;
+    struct dirent *e;
+    while ((e = readdir(d)) && *n < max) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        snprintf(p, sizeof p, "%s/%s", root, e->d_name);
+        if (!is_dir(p)) continue;
+        if (android_name_is_game(e->d_name)) {
+            if (find_game_below(p, 1, found, sizeof found)) android_add_dir(dirs, n, max, found);
+        } else if (!SDL_strcasecmp(e->d_name, "Download") || !SDL_strcasecmp(e->d_name, "Downloads")) {
+            DIR *dd = opendir(p);
+            if (!dd) continue;
+            struct dirent *c;
+            while ((c = readdir(dd)) && *n < max) {
+                if (!strcmp(c->d_name, ".") || !strcmp(c->d_name, "..") || !android_name_is_game(c->d_name)) continue;
+                char q[900];
+                if (snprintf(q, sizeof q, "%s/%s", p, c->d_name) >= (int)sizeof q) continue;
+                if (find_game_below(q, 1, found, sizeof found)) android_add_dir(dirs, n, max, found);
+            }
+            closedir(dd);
+        }
+    }
+    closedir(d);
+}
+
+int sh4_find_game_dirs(char dirs[][512], int max) {
+    char p[700];
+    int n = 0;
+    if (max <= 0) return 0;
+    const char *ext = SDL_AndroidGetExternalStoragePath();
+    if (ext && *ext) android_scan_root(ext, dirs, &n, max);
+    android_scan_root("/storage/emulated/0", dirs, &n, max);
+    android_scan_root("/sdcard", dirs, &n, max);
+    DIR *sd = opendir("/storage");
+    if (sd) {
+        struct dirent *e;
+        while ((e = readdir(sd)) && n < max) {
+            if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..") || !strcmp(e->d_name, "emulated") ||
+                !strcmp(e->d_name, "self"))
+                continue;
+            if (snprintf(p, sizeof p, "/storage/%s", e->d_name) < (int)sizeof p) android_scan_root(p, dirs, &n, max);
+        }
+        closedir(sd);
+    }
+    return n;
+}
+
 int sh4_start_original(const char *dir) { (void)dir; return 0; }
 int sh4_run_original(const char *dir) { (void)dir; return -1; }
 int sh4_pcsx2_found(void) { return 0; }
 int sh4_open_ps2(const char *path) { (void)path; return 0; }
+int sh4_open_folder(const char *path) { (void)path; return 0; }
+int sh4_pick_folder(const char *start, char *out, size_t n) { (void)start; (void)out; (void)n; return 0; }
+int sh4_pick_game_file(const char *start, char *out, size_t n) { (void)start; (void)out; (void)n; return 0; }
+int sh4_pick_game_archive(const char *start, char *out, size_t n) { (void)start; (void)out; (void)n; return 0; }
+int sh4_pick_archive(const char *start, char *out, size_t n) { (void)start; (void)out; (void)n; return 0; }
+int sh4_confirm(const char *title, const char *text) { (void)title; (void)text; return 0; }
+#else
+/* ---- macOS / Linux: the copy's own game through Wine, POSIX saves link, system dialogs -------------------- */
+
+extern char **environ;
+
+static char **child_env(void) {
+    static char *env[512];
+    static int ready;
+    if (!ready) {
+        size_t i = 0;
+        for (char **e = environ; *e && i + 1 < sizeof env / sizeof *env; e++) {
+            /* Never feed the port's bundled SDL libraries to a system dialog program. */
+            if (!strncmp(*e, "LD_LIBRARY_PATH=", 16) || !strncmp(*e, "LD_PRELOAD=", 11)) continue;
+            env[i++] = *e;
+        }
+        env[i] = NULL;
+        ready = 1;
+    }
+    return env;
+}
+
+static int in_path(const char *tool, char *out, size_t n) {
+    const char *path = getenv("PATH");
+    if (!path) return 0;
+    while (*path) {
+        const char *end = strchr(path, ':');
+        size_t len = end ? (size_t)(end - path) : strlen(path);
+        if (len && snprintf(out, n, "%.*s/%s", (int)len, path, tool) < (int)n && is_file(out) && access(out, X_OK) == 0)
+            return 1;
+        if (!end) break;
+        path = end + 1;
+    }
+    return 0;
+}
+
+static int copy_tree(const char *src, const char *dst) {
+    struct stat st;
+    if (!src || stat(src, &st)) return 0;
+    if ((st.st_mode & S_IFMT) == S_IFDIR) {
+        DIR *d = opendir(src);
+        struct dirent *e;
+        if (!d) return 0;
+        mkdir(dst, 0755);
+        int ok = 1;
+        while ((e = readdir(d))) {
+            char a[700], b[700];
+            if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+            snprintf(a, sizeof a, "%s/%s", src, e->d_name);
+            snprintf(b, sizeof b, "%s/%s", dst, e->d_name);
+            if (!copy_tree(a, b)) { ok = 0; break; }
+        }
+        closedir(d);
+        return ok;
+    }
+    FILE *in = fopen(src, "rb"), *out = in ? fopen(dst, "wb") : NULL;
+    if (!in || !out) { if (in) fclose(in); if (out) fclose(out); return 0; }
+    char buf[65536];
+    size_t n;
+    int ok = 1;
+    while ((n = fread(buf, 1, sizeof buf, in)) > 0)
+        if (fwrite(buf, 1, n, out) != n) { ok = 0; break; }
+    if (ferror(in)) ok = 0;
+    fclose(in);
+    if (fclose(out)) ok = 0;
+    return ok;
+}
+
+#ifdef __APPLE__
+/* Runs argv with stdout captured (first non-empty line in out, trimmed). env has no bundled library path. */
+static int run_capture(char *const argv[], char *out, size_t n) {
+    int fd[2];
+    pid_t p;
+    int got = 0;
+    out[0] = 0;
+    if (pipe(fd)) return 0;
+    p = fork();
+    if (p < 0) { close(fd[0]); close(fd[1]); return 0; }
+    if (p == 0) {
+        close(fd[0]);
+        dup2(fd[1], 1);
+        close(fd[1]);
+        execve(argv[0], argv, child_env());
+        _exit(127);
+    }
+    close(fd[1]);
+    FILE *f = fdopen(fd[0], "r");
+    if (f) {
+        char line[1024];
+        while (fgets(line, sizeof line, f)) {
+            size_t l = strlen(line);
+            while (l && (line[l - 1] == '\n' || line[l - 1] == '\r' || line[l - 1] == ' ' || line[l - 1] == '\t')) line[--l] = 0;
+            char *s = line;
+            while (*s == ' ' || *s == '\t') s++;
+            if (!*s) continue;
+            snprintf(out, n, "%s", s);
+            got = 1;
+            break;
+        }
+        fclose(f);
+    } else
+        close(fd[0]);
+    int st = 0;
+    while (waitpid(p, &st, 0) < 0 && errno == EINTR) {}
+    if (!got) out[0] = 0;
+    return got;
+}
+#endif
+
+#ifdef __APPLE__
+#define APPLE_FOLDER_SCRIPT                                                                                         \
+    "on run argv\n"                                                                                                 \
+    "  set p to \"Where is Silent Hill 4? Pick the folder that holds SILENT HILL 4.exe and data/\"\n"               \
+    "  if (count of argv) > 0 then\n"                                                                               \
+    "    set f to choose folder with prompt p default location (POSIX file (item 1 of argv))\n"                    \
+    "  else\n"                                                                                                      \
+    "    set f to choose folder with prompt p\n"                                                                    \
+    "  end if\n"                                                                                                    \
+    "  return POSIX path of f\n"                                                                                    \
+    "end run\n"
+#define APPLE_FILE_SCRIPT                                                                                           \
+    "on run argv\n"                                                                                                 \
+    "  set p to (item 1 of argv)\n"                                                                                 \
+    "  if (count of argv) > 2 then\n"                                                                               \
+    "    set f to choose file with prompt p default location (POSIX file (item 3 of argv))\n"                      \
+    "  else\n"                                                                                                      \
+    "    set f to choose file with prompt p\n"                                                                      \
+    "  end if\n"                                                                                                    \
+    "  return POSIX path of f\n"                                                                                    \
+    "end run\n"
+#define APPLE_CONFIRM_SCRIPT                                                                                        \
+    "on run argv\n"                                                                                                 \
+    "  set t to item 1 of argv\n"                                                                                   \
+    "  set m to item 2 of argv\n"                                                                                   \
+    "  set r to display dialog m with title t buttons {\"No\", \"Yes\"} default button \"Yes\" cancel button \"No\" with icon caution\n" \
+    "  return button returned of r\n"                                                                              \
+    "end run\n"
+#endif
+
+/* The folder and file dialogs: macOS's own (osascript); other systems have none here. */
+static int pick_path(const char *title, const char *start, int want_dir, const char *filter, char *out, size_t n) {
+    (void)filter;
+    out[0] = 0;
+#ifdef __APPLE__
+    const char *at = start && *start && is_dir(start) ? start : NULL;
+    char exe[1024];
+    if (!in_path("osascript", exe, sizeof exe)) {
+        rt_log("launcher: no file dialog: osascript is missing");
+        return 0;
+    }
+    char *argv[8];
+    int a = 0;
+    argv[a++] = exe;
+    argv[a++] = (char *)"-e";
+    if (want_dir) {
+        argv[a++] = (char *)APPLE_FOLDER_SCRIPT;
+        if (at) argv[a++] = (char *)at;
+    } else {
+        argv[a++] = (char *)APPLE_FILE_SCRIPT;
+        argv[a++] = (char *)title;
+        argv[a++] = (char *)title;
+        if (at) argv[a++] = (char *)at;
+    }
+    argv[a] = NULL;
+    if (!run_capture(argv, out, n)) return 0;
+    size_t l = strlen(out);
+    while (l > 1 && out[l - 1] == '/') out[--l] = 0;
+    return out[0] != 0;
+#else
+    (void)title; (void)start; (void)want_dir;
+    rt_log("launcher: no file dialog on this system");
+    return 0;
+#endif
+}
+
+int sh4_pick_folder(const char *start, char *out, size_t n) {
+    return pick_path("Where is Silent Hill 4? Pick the folder that holds SILENT HILL 4.exe and data/", start, 1, NULL, out, n);
+}
+int sh4_pick_game_file(const char *start, char *out, size_t n) {
+    return pick_path("SILENT HILL 4.exe, or a disc image", start, 0, "*.exe *.iso *.bin *.cue", out, n);
+}
+int sh4_pick_game_archive(const char *start, char *out, size_t n) {
+    return pick_path("A pre-installed game download (.zip)", start, 0, "*.zip", out, n);
+}
+int sh4_pick_archive(const char *start, char *out, size_t n) {
+    return pick_path("A mod archive", start, 0, "*.zip", out, n);
+}
+
+int sh4_confirm(const char *title, const char *text) {
+#ifdef __APPLE__
+    char exe[1024], out[64];
+    if (in_path("osascript", exe, sizeof exe)) {
+        char *argv[] = {exe, (char *)"-e", (char *)APPLE_CONFIRM_SCRIPT, (char *)title, (char *)text, NULL};
+        if (run_capture(argv, out, sizeof out)) return !strcasecmp(out, "Yes");
+    }
+#endif
+    rt_log("launcher: no question dialog available for: %s", title);
+    return 0;
+}
+
+/* Make <data>/save and link <dir>/save to it, copying an existing save folder first (POSIX symlink). */
+static int redirect_saves_posix(const char *dir, const char *data) {
+    char target[900], link[900], parent[900];
+    struct stat st;
+    snprintf(target, sizeof target, "%s/save", data);
+    snprintf(parent, sizeof parent, "%s", target);
+    for (char *p = parent + 1; *p; p++)
+        if (*p == '/') { *p = 0; mkdir(parent, 0755); *p = '/'; }
+    mkdir(target, 0755);
+    snprintf(link, sizeof link, "%s/save", dir);
+    if (lstat(link, &st) == 0) {
+        if (S_ISLNK(st.st_mode)) return 1;  /* already linked */
+        if (!S_ISDIR(st.st_mode)) {
+            rt_log("[saves] %s is not a folder, saves stay where they are", link);
+            return 0;
+        }
+        if (!copy_tree(link, target)) {
+            rt_log("[saves] cannot copy %s to %s, saves stay in the copy", link, target);
+            return 0;
+        }
+        if (!rm_tree(link) || symlink(target, link)) {
+            mkdir(link, 0755);
+            copy_tree(target, link);
+            rt_log("[saves] cannot link %s to %s, saves stay in the copy", link, target);
+            return 0;
+        }
+        rt_log("[saves] moved %s to %s and linked it", link, target);
+        return 1;
+    }
+    if (symlink(target, link)) {
+        rt_log("[saves] cannot link %s to %s, saves stay in the copy", link, target);
+        return 0;
+    }
+    rt_log("[saves] %s -> %s", link, target);
+    return 1;
+}
+
+/* Wine on macOS: on PATH, or in the application bundles the WineHQ casks install. */
+static int wine_path(char *out, size_t n) {
+    if (in_path("wine", out, n) || in_path("wine64", out, n) || in_path("wine-stable", out, n)) return 1;
+#ifdef __APPLE__
+    static const char *const apps[] = {"Wine Stable.app", "Wine Devel.app", "Wine Staging.app"};
+    const char *home = getenv("HOME");
+    for (int where = 0; where < 2; where++) {
+        char root[700], p[1200];
+        if (where == 0) snprintf(root, sizeof root, "/Applications");
+        else if (home && *home) snprintf(root, sizeof root, "%s/Applications", home);
+        else continue;
+        for (size_t a = 0; a < sizeof apps / sizeof *apps; a++)
+            for (int w = 0; w < 2; w++) {
+                snprintf(p, sizeof p, "%s/%s/Contents/Resources/wine/bin/%s", root, apps[a], w ? "wine64" : "wine");
+                if (is_file(p) && access(p, X_OK) == 0) {
+                    snprintf(out, n, "%s", p);
+                    return 1;
+                }
+            }
+    }
+#endif
+    out[0] = 0;
+    return 0;
+}
+
+/* Starts the copy's own executable with Wine. wait=0 detaches, wait=1 returns its exit code (-1 on failure). */
+static int start_wine(const char *dir, int wait, char *exe, size_t exen) {
+    char name[260], wine[1024];
+    if (!dir || !*dir || !find_in(dir, "SILENT HILL 4.exe", name, sizeof name)) return wait ? -1 : 0;
+    if (g_data_dir[0]) redirect_saves_posix(dir, g_data_dir);
+    snprintf(exe, exen, "%s/%s", dir, name);
+    if (!wine_path(wine, sizeof wine)) {
+        rt_log("launcher: Wine is not installed (wine, wine64 or Wine.app), cannot start the copy's own %s", exe);
+        return wait ? -1 : 0;
+    }
+    rt_log("launcher: starting the copy's own %s with %s", exe, wine);
+    pid_t p = fork();
+    if (p < 0) return wait ? -1 : 0;
+    if (p == 0) {
+        if (chdir(dir)) _exit(127);
+        char *argv[] = {wine, exe, NULL};
+        execve(wine, argv, environ);
+        _exit(127);
+    }
+    if (!wait) return 1;
+    int st = 0;
+    while (waitpid(p, &st, 0) < 0 && errno == EINTR) {}
+    if (WIFEXITED(st)) return WEXITSTATUS(st);
+    return -1;
+}
+
+int sh4_start_original(const char *dir) {
+    char exe[900];
+    return start_wine(dir, 0, exe, sizeof exe);
+}
+
+int sh4_run_original(const char *dir) {
+    char exe[900];
+    return start_wine(dir, 1, exe, sizeof exe);
+}
+
+static int posix_pcsx2(char *out, size_t n) {
+    return in_path("pcsx2-qt", out, n) || in_path("pcsx2", out, n);
+}
+
+int sh4_pcsx2_found(void) {
+    char exe[1024];
+    return posix_pcsx2(exe, sizeof exe);
+}
+
+int sh4_open_ps2(const char *path) {
+    char exe[1024];
+    if (!posix_pcsx2(exe, sizeof exe)) return 0;
+    pid_t p = fork();
+    if (p < 0) return 0;
+    if (p == 0) {
+        char *argv[] = {exe, (char *)path, NULL};
+        execve(exe, argv, environ);
+        _exit(127);
+    }
+    rt_log("launcher: opened the PlayStation 2 disc in %s", exe);
+    return 1;
+}
+
+int sh4_open_folder(const char *path) {
+    char exe[1024];
+#ifdef __APPLE__
+    const char *tool = "open";
+#else
+    const char *tool = "xdg-open";
+#endif
+    if (!path || !*path || !in_path(tool, exe, sizeof exe)) return 0;
+    pid_t p = fork();
+    if (p < 0) return 0;
+    if (p == 0) {
+        char *argv[] = {exe, (char *)path, NULL};
+        execve(exe, argv, child_env());
+        _exit(127);
+    }
+    return 1;
+}
 #endif
 
 /* ---- the shell's dialogs ---- */
@@ -698,10 +1137,4 @@ int sh4_pick_archive(const char *start, char *out, size_t n) {
 int sh4_confirm(const char *title, const char *text) {
     return MessageBoxA(NULL, text, title, MB_ICONQUESTION | MB_YESNO) == IDYES;
 }
-#else
-int sh4_pick_folder(const char *start, char *out, size_t n) { (void)start; (void)out; (void)n; return 0; }
-int sh4_pick_game_file(const char *start, char *out, size_t n) { (void)start; (void)out; (void)n; return 0; }
-int sh4_pick_game_archive(const char *start, char *out, size_t n) { (void)start; (void)out; (void)n; return 0; }
-int sh4_pick_archive(const char *start, char *out, size_t n) { (void)start; (void)out; (void)n; return 0; }
-int sh4_confirm(const char *title, const char *text) { (void)title; (void)text; return 0; }
 #endif

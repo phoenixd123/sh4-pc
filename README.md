@@ -1,11 +1,12 @@
 # Silent Hill 4: The Room — PC
 
-<p align=center><b>0.6.0</b> — ported to PC by <b>phoenixd123</b></p>
+<p align=center><b>0.7.0</b> — ported to PC by <b>phoenixd123</b></p>
 
 <a href="https://recomplauncher.com/game/sh4-pc"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-A native, statically recompiled port of the PC version of **Silent Hill 4: The Room** for **Windows**. It is not an
-emulator: the game's x86 executable is translated to C ahead of time, and that C is compiled for the machine you
+A native, statically recompiled port of the PC version of **Silent Hill 4: The Room** for **Windows**, with
+**macOS** and **Android** builds from the same tree (see [docs/BUILD-MACOS.md](docs/BUILD-MACOS.md) and
+[docs/BUILD-ANDROID.md](docs/BUILD-ANDROID.md); both are untested, see below). It is not an emulator: the game's x86 executable is translated to C ahead of time, and that C is compiled for the machine you
 build it on. The Windows API the game expects (Direct3D 8, DirectSound, DirectInput, kernel32, user32) is
 reimplemented on top of SDL2 and OpenGL.
 
@@ -26,8 +27,12 @@ what is in [CREDITS.md](CREDITS.md)**, and the state of every known problem is i
 
 - **A Windows build.** SDL2 window and desktop OpenGL instead of the Vita layer, with a real launcher in front of
   the game: a warning screen, Play, Options, and a credit roll.
-- **Options that stick.** `sh4.ini` holds `resolution=`, `fullscreen=` and `vsync=`; the launcher edits them and the
-  game window is created to match. `1920x1080` and `1280x720` are 16:9; `1024x768` and `640x480` are the 4:3 sizes.
+- **Options that stick.** `sh4.ini` holds the settings; the launcher edits them with a scrolling Options screen
+  and the game window is created to match. Resolution goes up to `2560x1440` (1440p) and `3840x2160` (4K),
+  alongside 720p, 1080p, 1366x768 and the 4:3 sizes 1024x768 and 640x480. There are separate rows for colour grade
+  (off, cinematic, vivid), edge smoothing, sharpening, **master volume** (0-100%), **brightness** (80-120%),
+  **stick deadzone** (5-25%) and the default **language** (English, French, German, Italian, Spanish), plus
+  **Open saves folder** and **Reset settings**.
 - **It remembers your game.** The folder is checked and saved in `sh4-pc.ini` beside the port, so later
   launches go straight to the launcher. A port built from your own copy checks the executable's SHA-256, not its
   name; the launcher-only release accepts any PC copy with `SILENT HILL 4.exe` beside `data/`, because it starts
@@ -80,7 +85,7 @@ has been played through in this fork; see [BUGS.md](BUGS.md).
 
 ### The launcher-only download
 
-The release download, `sh4-pc-0.6.0-Windows-x64.zip`, is the launcher built from this tree with the generated
+The release download, `sh4-pc-0.7.0-Windows-x64.zip`, is the launcher built from this tree with the generated
 game code left out; `tools/package-windows.sh` packs it into `dist/` after `tools/build-windows.sh`.
 It accepts any PC copy with `SILENT HILL 4.exe` beside `data/`, remembers it, edits `sh4.ini` and installs mods;
 **Play starts that copy's own `SILENT HILL 4.exe`** and waits for it, because there is no recompiled code in it.
@@ -92,8 +97,9 @@ A build made from your own copy runs the port instead, and needs the GOG 1.0 gog
 `recomplauncher.json` in the repo root and at the top of every release zip gives RecompLauncher the whole setup
 (the file follows the [RecompLauncher guide](https://github.com/elripalda/RecompLauncher)). Easy Setup asks for
 your game folder (`SILENT HILL 4.exe` beside `data/`), starts `sh4-pc.exe --game=<folder> --data=<data>`, and
-shows the settings from `sh4.ini` on the game's page: resolution, fullscreen, V-Sync, picture filter, anisotropic
-filtering, colour grade, edge smoothing and sharpening. In the launcher-only release those settings are written to
+shows the settings from `sh4.ini` on the game's page: resolution (up to 4K), fullscreen, V-Sync, picture filter,
+anisotropic filtering, colour grade, edge smoothing, sharpening, master volume, brightness, stick deadzone and
+language. In the launcher-only release those settings are written to
 `{data}/sh4.ini` for a port build; the copy's own `SILENT HILL 4.exe` does not read them. Exit code `2` means the
 folder is not a Silent Hill 4 copy (no `SILENT HILL 4.exe` beside `data/`); the launcher shows what to do.
 
@@ -131,14 +137,18 @@ The launcher's Options screen writes all of these except `nexus_key=`, which is 
 
 | Setting | Effect |
 | --- | --- |
-| `resolution=1280x720` | the default; `1920x1080`, `1366x768`, `1024x768`, `640x480` are offered. The game sets its field of view from the back buffer, so a 16:9 size is the widescreen presentation |
+| `resolution=1280x720` | the default; `1920x1080`, `1366x768`, `2560x1440`, `3840x2160`, `1024x768`, `640x480` are offered. The game sets its field of view from the back buffer, so a 16:9 size is the widescreen presentation |
 | `fullscreen=0` | `1` starts borderless on the desktop; **F11** toggles it in game |
 | `vsync=1` | `0` lets the game present as fast as it can |
 | `filter=0` | a look over the whole frame: `0` off, `1` CRT (scanlines, warm tube, darker corners), `2` VHS (colour bleed, grain, slow roll) |
 | `aniso=8` | anisotropic filtering, 1-16 (default 8, `1` = off) |
-| `grade=1` | enhanced graphics colour grade: `0` off, `1` cinematic (default), `2` vivid |
-| `fxaa=1` | enhanced graphics edge smoothing, `0` or `1` (default 1) |
-| `sharp=1` | enhanced graphics sharpening, `0` or `1` (default 1) |
+| `grade=1` | colour grade: `0` off, `1` cinematic (default), `2` vivid |
+| `fxaa=1` | edge smoothing, `0` or `1` (default 1) |
+| `sharp=1` | sharpening, `0` or `1` (default 1) |
+| `volume=100` | master volume 0-100 (default 100), applied to the final mix (sound effects, music and movie audio) |
+| `brightness=100` | brightness percent 50-150 (default 100, the Options screen offers 80, 90, 100, 110, 120); scales the finished picture |
+| `deadzone=15` | gamepad stick deadzone percent 0-40 (default 15) |
+| `language=English` | default language for a new game profile: `English`, `French`, `German`, `Italian` or `Spanish`; an existing profile keeps its saved language |
 | `nexus_key=` | the player's own Nexus Mods API key, read by the Mods screen. `SH4_NEXUS_KEY` in the environment does the same for a test run |
 
 The port keeps one file of its own beside the executable (or in `{data}` under RecompLauncher / `--data`):
@@ -161,6 +171,14 @@ anywhere, **A** picks and **B** goes back; the D-pad and left stick move, and St
 
 You need the game (step 1 above): the code generator reads `SILENT HILL 4.exe`. The full page is
 [docs/BUILD-WINDOWS.md](docs/BUILD-WINDOWS.md).
+
+- **macOS**: [docs/BUILD-MACOS.md](docs/BUILD-MACOS.md) — `tools/build-macos.sh` and `tools/make-macos-app.sh`
+  build `sh4-pc.app` with Homebrew's SDL2. **Not compiled or run on a Mac**; the launcher is the part expected to
+  work, and the full port's OpenGL 2.1 compatibility context is unlikely to work on macOS's core-profile OpenGL.
+- **Android**: [docs/BUILD-ANDROID.md](docs/BUILD-ANDROID.md) — `tools/build-android.sh` builds an APK from SDL2's
+  `android-project` with the scaffold in `android/` (OpenGL ES 2.0, touch in the launcher, no in-game touch
+  controls: a gamepad is needed). Options > Game folder lists the copies found on the device and takes a typed
+  path. **Not compiled, installed or run on a device.**
 
 ```sh
 python -m venv .venv && .venv/bin/pip install capstone      # the recompiler's disassembler
